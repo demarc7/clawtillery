@@ -548,7 +548,7 @@ namespace ClawSetupData
 		TEXT("Alle Waffen ab Runde eins, mehr Kisten und Vorräte. Schutz und Rettung sind begrenzt."),
 		TEXT("Raketen, Granaten und Luftangriffe für Distanzduelle."),
 		TEXT("Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter."),
-		TEXT("Mehr Bretter und Tunnel für deine Festung."),
+		TEXT("Volles Arsenal, dazu mehr Bretter und Tunnel für deine Festung."),
 		TEXT("60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7."),
 		TEXT("Automatisch vier Kisten mit Spezialwaffen, eigene Zahl geht vor."),
 		TEXT("Du startest mit Wollrakete und Pfotenhieb. Weitere Waffen findest du in Kisten.")
@@ -559,7 +559,7 @@ namespace ClawSetupData
 		TEXT("All weapons from round one, more crates and stock. Protection and rescue are limited."),
 		TEXT("Rockets, grenades and airstrikes for long-range duels."),
 		TEXT("Close combat. After two quiet rounds, nap teleporters are back."),
-		TEXT("More planks and tunnels for your fortress."),
+		TEXT("Full arsenal, plus more planks and tunnels for your fortress."),
 		TEXT("60 HP per cat and 30 seconds per turn. Flood from round 7."),
 		TEXT("Four special-weapon crates by default, your own number wins."),
 		TEXT("Start with the Yarn Rocket and Paw Nudge. Find more weapons in crates.")

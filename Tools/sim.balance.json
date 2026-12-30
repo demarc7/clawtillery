@@ -53,7 +53,7 @@
   },
   {
     "find": "    builders: { name: 'Festungsbau', desc: 'Mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },\n  };",
-    "replace": "    builders: { name: 'Festungsbau', desc: 'Mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },\n  };\n  // Optional rule sets. Append only, menus and saved profiles rely on the order and keys above.\n  // match replaces the usual defaults of a game, explicit settings still win.\n  SCHEMES.quick={...SCHEMES.standard,name:'Schnelle Runde',desc:'60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7.',\n    finds:true,match:{hp:60,turnTime:30,suddenDeath:6}};\n  SCHEMES.cratechaos={name:'Kistenchaos',desc:'Kleiner Vorrat zum Start. Vier Kisten pro Runde mit vielen Spezialwaffen.',\n    ammo:only({yarnRocket:-1,hairball:-1,clawShotgun:-1,pawSwipe:-1,yarnSwing:2,jetpack:1,skip:-1}),\n    crateRate:.8,cratesPerRound:4,finds:true};"
+    "replace": "    builders: { name: 'Festungsbau', desc: 'Volles Arsenal, dazu mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },\n  };\n  // Optional rule sets. Append only, menus and saved profiles rely on the order and keys above.\n  // match replaces the usual defaults of a game, explicit settings still win.\n  SCHEMES.quick={...SCHEMES.standard,name:'Schnelle Runde',desc:'60 LP pro Katze und 30 Sekunden pro Zug. Flut ab Runde 7.',\n    finds:true,match:{hp:60,turnTime:30,suddenDeath:6}};\n  SCHEMES.cratechaos={name:'Kistenchaos',desc:'Kleiner Vorrat zum Start. Vier Kisten pro Runde mit vielen Spezialwaffen.',\n    ammo:only({yarnRocket:-1,hairball:-1,clawShotgun:-1,pawSwipe:-1,yarnSwing:2,jetpack:1,skip:-1}),\n    crateRate:.8,cratesPerRound:4,finds:true};"
   },
   {
     "find": "      this.cfg = Object.assign({ catsPerTeam: 4, hp: 100, turnTime: 45, retreat: 5, suddenDeath: 12, scheme: 'standard' }, cfg);",
@@ -639,5 +639,13 @@
   {
     "find": "      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId",
     "replace": "      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId"
+  },
+  {
+    "find": "ammo: only({ chainTuna:2,",
+    "replace": "ammo: only({ luckyCat:1, mamaHam:1, chainTuna:2,"
+  },
+  {
+    "find": "ammo: only({ slugger:3,",
+    "replace": "ammo: only({ disco:1, swap:1, slugger:3,"
   }
 ]
