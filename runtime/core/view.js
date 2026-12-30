@@ -2706,6 +2706,8 @@
           let best=-Infinity;
           for(let offset=0;offset<=1;offset+=.10) {
             for(const sign of [-1,1]){
+              // Never far away from the side with room, or the lens dives below the cat and comes back.
+              if(offset>.35 && (pitch-angle)*sign<0)continue;
               const a=clamp(angle+offset*sign,-1.2,1.48);
               const axis=aim(rimYaw,a);
               const ray=tr.rayCast(pivot,axis,radius+4);
@@ -2731,10 +2733,16 @@
         const from=V.norm(V.sub(previousEye,pivot)),to=V.sub(cam.pos,pivot),reach=V.len(to);
         const wide=Math.acos(clamp(V.dot(from,V.norm(to)),-1,1)),most=dt*12+(this.handTurn||0);
         if(t-this.clippedAt<.25 && wide>most && wide<3) {
-          const k=most/wide,axis=V.norm(V.add(V.scale(from,sin((1-k)*wide)),V.scale(V.norm(to),sin(k*wide))));
-          const tr=view.state.terrain,hit=tr.rayCast(pivot,axis,reach+4),room=hit ? min(reach,hit.dist-4) : reach;
-          const p=along(pivot,axis,room);
-          if(room>=min(reach,28) && p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3))cam.pos=p;
+          // A lintel may close the first step. Then take the smallest one that is open, and come no closer than before.
+          const tr=view.state.terrain,least=min(reach,28,V.len(V.sub(previousEye,pivot)));
+          swing:for(let a=most;a<wide;a+=.1) {
+            const axis=V.norm(V.add(V.scale(from,sin(wide-a)),V.scale(V.norm(to),sin(a))));
+            const hit=tr.rayCast(pivot,axis,reach+4);
+            for(let room=hit ? min(reach,hit.dist-4) : reach;room>=least-.01;room-=3) {
+              const p=along(pivot,axis,room);
+              if(p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3)){cam.pos=p;break swing;}
+            }
+          }
         }
       }
       this.handTurn=0;

@@ -58,3 +58,28 @@ for(const [level,salt,most] of [['b54',81,11],['winter',71,5]])
   assert.ok(got.pictures>5000,JSON.stringify(got));
   assert.ok(got.flap<=1&&got.quick<=most,JSON.stringify(got));
  });
+// Backing into the corner behind the lintel, the lens stood close and leapt over the cat by up to 59 degrees.
+test('b54: backing up behind the lintel swings in small steps',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-swing-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),step=n=>h.frame({...SIZE,steps:n,inputs:[]});
+ h.frame({...SIZE,steps:0,inputs:[],quality:'low',init:{level:'b54',seed:501,scheme:'standard',players:2,catsPerTeam:4,bots:0}});
+ const m=h.match,s=m.sim,d=h.scene.view.director;
+ for(let i=0;i<900&&s.turn.phase!=='aim';i++)step(1);
+ const c=s.activeCat();let worst=0;
+ for(let v=0;v<12;v++) {
+  m.input({clear:true});s.turn.timer=60;
+  Object.assign(c,{x:738,y:167.7,z:548+v*1.5,yaw:1.77+(v%3-1)*.06,pitch:0,vx:0,vy:0,vz:0,grounded:true,state:'idle'});
+  for(let i=0;i<90;i++)step(1);
+  m.input({key:'S',down:true});
+  let was=null;
+  for(let i=0;i<60;i++) {
+   step(i%3?2:1);
+   const w=[c.x,c.y+6,c.z].map((u,j)=>u-d.camera.pos[j]),L=Math.hypot(...w),now=w.map(u=>u/L);
+   if(was)worst=Math.max(worst,angle(now,was));
+   was=now;
+  }
+  m.input({key:'S',down:false});
+ }
+ assert.ok(worst<36,'widest turn in one picture '+worst.toFixed(0));
+});

@@ -435,5 +435,13 @@
   {
     "find": "          if(room>=min(reach,28) && p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3))cam.pos=p;\n        }\n      }\n",
     "replace": "          if(room>=min(reach,28) && p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3))cam.pos=p;\n        }\n      }\n      this.handTurn=0;\n"
+  },
+  {
+    "find": "            for(const sign of [-1,1]){\n              const a=clamp(angle+offset*sign,-1.2,1.48);\n",
+    "replace": "            for(const sign of [-1,1]){\n              // Never far away from the side with room, or the lens dives below the cat and comes back.\n              if(offset>.35 && (pitch-angle)*sign<0)continue;\n              const a=clamp(angle+offset*sign,-1.2,1.48);\n"
+  },
+  {
+    "find": "          const k=most/wide,axis=V.norm(V.add(V.scale(from,sin((1-k)*wide)),V.scale(V.norm(to),sin(k*wide))));\n          const tr=view.state.terrain,hit=tr.rayCast(pivot,axis,reach+4),room=hit ? min(reach,hit.dist-4) : reach;\n          const p=along(pivot,axis,room);\n          if(room>=min(reach,28) && p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3))cam.pos=p;\n",
+    "replace": "          // A lintel may close the first step. Then take the smallest one that is open, and come no closer than before.\n          const tr=view.state.terrain,least=min(reach,28,V.len(V.sub(previousEye,pivot)));\n          swing:for(let a=most;a<wide;a+=.1) {\n            const axis=V.norm(V.add(V.scale(from,sin(wide-a)),V.scale(V.norm(to),sin(a))));\n            const hit=tr.rayCast(pivot,axis,reach+4);\n            for(let room=hit ? min(reach,hit.dist-4) : reach;room>=least-.01;room-=3) {\n              const p=along(pivot,axis,room);\n              if(p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3)){cam.pos=p;break swing;}\n            }\n          }\n"
   }
 ]
