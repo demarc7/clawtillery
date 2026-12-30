@@ -799,10 +799,12 @@ test('the lens watches a purr wave drill through a wall from outside the tunnel'
 });
 
 // The view of the midnight boss looks at a point behind its mark. In a house that point lies in the wall.
-test('the lens shows the mark of the midnight boss in front of a wall and below a roof',t=>{
+// Behind a fence that point is in sight, but the mark is not.
+test('the lens shows the mark of the midnight boss behind a fence, in front of a wall and below a roof',t=>{
  const wall=(x,y)=>Math.max(FLOOR-y,Math.min(x-1240,1500-x,FLOOR+260-y));
  const roof=(x,y)=>Math.max(FLOOR-y,Math.min(y-FLOOR-70,FLOOR+90-y,x-1120,1290-x));
- for(const [name,shape] of [['wall',wall],['roof',roof]]) {
+ const fence=(x,y)=>Math.max(FLOOR-y,Math.min(x-1110,1140-x,FLOOR+110-y));
+ for(const [name,shape] of [['wall',wall],['roof',roof],['fence',fence]]) {
   const {s,v,cat,other,frame}=world(t,terrain=>terrain.generate(shape));
   s.turn.round=9;s.activeTeam().ammo.midnight=1;
   Object.assign(s.turn,{weapon:'midnight',target:[other.x,FLOOR+1,other.z]});
