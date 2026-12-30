@@ -83,3 +83,31 @@ test('b54: backing up behind the lintel swings in small steps',t=>{
  }
  assert.ok(worst<36,'widest turn in one picture '+worst.toFixed(0));
 });
+
+// To run away a bot turns right round in a single step. The lens took the straight way to the other side, past
+// the ears of the cat: 50 to 100 degrees round her in one picture.
+for(const [level,seed] of [['market',700],['hdorf',701],['pirates',702]])
+  test(`${level}: the lens goes round a bot that turns to run`,t=>{
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-flee-'));
+    t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+    const host=new Host(dir),frame=(steps=2)=>host.frame({width:1280,height:720,steps,inputs:[]});
+    host.frame({width:1280,height:720,steps:0,inputs:[],quality:'low',init:{level,seed,scheme:'mayhem',players:2,catsPerTeam:1,bots:2,voice:'off'}});
+    const sim=host.match.sim;
+    for(let i=0;i<900&&sim.turn.phase!=='aim';i++)frame();
+    const cat=sim.activeCat();
+    sim._stepBots=()=>{};
+    for(let i=0;i<40;i++)frame();
+    const stand={x:cat.x,y:cat.y,z:cat.z,vx:0,vz:0},heading=cat.yaw+Math.PI*.9;
+    const seen=()=>{const {pos}=frame().camera,v=[pos[0]-cat.x,pos[1]-cat.y,pos[2]-cat.z],l=Math.hypot(...v);return v.map(q=>q/l);};
+    const first=seen();
+    let was=first,worst=0;
+    for(let i=0;i<40;i++){
+      Object.assign(cat,stand,{yaw:heading});
+      const now=seen();
+      worst=Math.max(worst,Math.acos(Math.min(1,now[0]*was[0]+now[1]*was[1]+now[2]*was[2]))*180/Math.PI);
+      was=now;
+    }
+    const flat=Math.abs(Math.atan2(Math.sin(Math.atan2(was[2],was[0])-Math.atan2(first[2],first[0])),Math.cos(Math.atan2(was[2],was[0])-Math.atan2(first[2],first[0]))))*180/Math.PI;
+    assert.ok(flat>120,`the lens is behind the cat again, ${flat.toFixed(0)} degrees round`);
+    assert.ok(worst<32,`${worst.toFixed(0)} degrees round the cat in one picture`);
+  });

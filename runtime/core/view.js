@@ -2547,8 +2547,17 @@
             this.focus=along(hub,aim(f.yaw+turn,f.pitch),f.reach);
           }
         }
-        this.focus=V.lerp(this.focus,target,alpha);
-        this.eye=V.lerp(this.eye,eye,alpha);
+        const from=orbit(pivot,this.eye), to=orbit(pivot,eye), left=wrapped(to.yaw-from.yaw)*alpha, most=7*dt;
+        if(!ui.myTurn && mode==='follow' && this.mode==='follow' && this.lastSubject===rig && from.reach<to.reach*1.4 && Math.abs(left)>most) {
+          // A bot turns right round in a single step to run away. The straight way to the other side leads
+          // past her ears and whips the view about. Go round her instead, at a speed the eye can follow.
+          const turn=Math.sign(left)*most, look=orbit(pivot,this.focus), ahead=orbit(pivot,target);
+          this.focus=along(pivot,aim(look.yaw+turn,lerp(look.pitch,ahead.pitch,alpha)),lerp(look.reach,ahead.reach,alpha));
+          this.eye=along(pivot,aim(from.yaw+turn,lerp(from.pitch,to.pitch,alpha)),lerp(from.reach,to.reach,alpha));
+        } else {
+          this.focus=V.lerp(this.focus,target,alpha);
+          this.eye=V.lerp(this.eye,eye,alpha);
+        }
       }
       this.hand=ui.myTurn && Number.isFinite(ui.handYaw) && Number.isFinite(ui.handTilt) ? {rig,yaw:ui.handYaw,tilt:ui.handTilt} : null;
       // Avoid dragging the camera through a cliff when the look-ahead
