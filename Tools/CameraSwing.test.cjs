@@ -1,0 +1,60 @@
+'use strict';
+// Run with: node --test Tools/CameraSwing.test.cjs
+// Beside walls the follow camera draws in and looks for another place round the cat. It has to swing there,
+// not flip to and fro from one picture to the next. Real maps, fixed places, a cat walking with real keys.
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {Host}=require('../runtime/Host.cjs');
+const CT=globalThis.CT,SIZE={width:1600,height:900},KEYS=['W','W','S','A','D','Left','Right','C','SpaceBar'];
+const angle=(a,b)=>Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1]+a[2]*b[2])))*57.3;
+
+// Quick = the view turns by more than 20 degrees in one picture. Flap = it does so and turns back at once.
+function stroll(t,level,salt,walks) {
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-swing-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
+ const h=new Host(dir),step=()=>h.frame({...SIZE,steps:1,inputs:[]});
+ h.frame({...SIZE,steps:0,inputs:[],quality:'low',init:{level,seed:500+salt,scheme:'mayhem',players:2,catsPerTeam:1,bots:0}});
+ const m=h.match,s=m.sim,T=s.terrain,r=CT.rng(31+salt);
+ for(let i=0;i<900&&s.turn.phase!=='aim';i++)step();
+ let quick=0,flap=0,pictures=0;
+ for(let w=0;w<walks;) {
+  const x=60+r()*(T.W-120),z=60+r()*(T.D-120),y=T.topAt(x,z);
+  if(!(y>s.turn.waterLevel+20)||T.sphereHit(x,y+10,z,9)||CT.Levels.contact(s,x,y+10,z,9))continue;
+  w++;
+  const c=s.activeCat();
+  m.input({clear:true});
+  s.turn.phase='aim';s.turn.timer=60;
+  Object.assign(c,{x,y:y+9.6,z,yaw:r()*6.283,pitch:0,vx:0,vy:0,vz:0,grounded:true,state:'idle',hp:100,alive:true,drown:0});
+  for(let i=0;i<30;i++)step();
+  let seen=[];
+  walk:for(const key of [...Array(6)].map(()=>KEYS[Math.floor(r()*KEYS.length)])) {
+   m.input({key,down:true});
+   for(let i=0;i<26;i++) {
+    if(i===(key==='C'||key==='SpaceBar'?3:22))m.input({key,down:false});
+    if(c.y<s.turn.waterLevel+16){m.input({key,down:false});break walk;}
+    c.hp=100;step();
+    const d=h.scene.view.director;
+    if(!c.alive||s.turn.phase!=='aim'||d.mode!=='follow'){seen=[];continue;}
+    const v=d.camera.target.map((u,j)=>u-d.camera.pos[j]),L=Math.hypot(...v);
+    pictures++;
+    seen=[...seen.slice(-7),v.map(u=>u/L)];
+    const now=seen.at(-1),k=seen.length,turned=k>1?angle(now,seen[k-2]):0;
+    if(turned<20)continue;
+    quick++;
+    for(let j=k-3;j>=0;j--) {
+     const out=angle(seen[j],seen[j+1]);
+     if(out>20&&angle(seen[j],now)<.5*Math.max(turned,out)){flap++;break;}
+    }
+   }
+   m.input({key,down:false});
+  }
+ }
+ return {quick,flap,pictures};
+}
+// Without the swing: 18 quick turns and 2 flaps on B54, 9 and 3 in the snow.
+for(const [level,salt,most] of [['b54',81,11],['winter',71,5]])
+ test(level+': the lens swings beside walls instead of flipping',t=>{
+  const got=stroll(t,level,salt,40);
+  assert.ok(got.pictures>5000,JSON.stringify(got));
+  assert.ok(got.flap<=1&&got.quick<=most,JSON.stringify(got));
+ });
