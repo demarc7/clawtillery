@@ -306,15 +306,15 @@
   },
   {
     "find": "this.moved = false; this.move = null; this.ret = null;\n      this.fireT",
-    "replace": "this.moved = false; this.move = null; this.ret = null;\n      this.hauls = 0;\n      this.fireT"
+    "replace": "this.moved = false; this.move = null; this.ret = null;\n      this.hauls = []; // crates this turn has already walked for\n      this.fireT"
   },
   {
     "find": "        this.moved = true; this.stage = 'move'; return;",
-    "replace": "        if(p.move.crate && this.sim.scheme?.rain)this.hauls++;\n        this.moved = true; this.stage = 'move'; return;"
+    "replace": "        if(p.move.crate && this.sim.scheme?.rain)this.hauls.push(p.move.crate);\n        this.moved = true; this.stage = 'move'; return;"
   },
   {
     "find": "      const mist = this._mistPlan(ctx);\n",
-    "replace": "      // The clock of a crate rain allows for another crate or two on the way.\n      if (!ctx.bill && this.hauls>0 && this.hauls<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }\n      const mist = this._mistPlan(ctx);\n"
+    "replace": "      // The clock of a crate rain allows for another crate or two on the way.\n      if (!ctx.bill && this.hauls.length>0 && this.hauls.length<3) { const mv = this._crateMove(cat,ctx); if (mv) return { move: mv }; }\n      const mist = this._mistPlan(ctx);\n"
   },
   {
     "find": "      const {persona,moved,flanked,previous,streak,t}=ai;",
@@ -335,5 +335,9 @@
   {
     "find": "const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt);",
     "replace": "const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt,leg.yaw);"
+  },
+  {
+    "find": "        if(!groundedCrate(o)||o.trig||this._spotTrap(cat,o))continue;\n        const d=Math.hypot(o.x-cat.x,o.z-cat.z);\n        if(d>reach)continue;",
+    "replace": "        // A box it could not get to a moment ago is still out of reach.\n        if(!groundedCrate(o)||o.trig||this.hauls?.includes(o.id)||this._spotTrap(cat,o))continue;\n        const d=Math.hypot(o.x-cat.x,o.z-cat.z);\n        if(d>reach)continue;"
   }
 ]

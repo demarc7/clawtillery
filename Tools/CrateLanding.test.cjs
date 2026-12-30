@@ -125,3 +125,18 @@ test('a box behind a wall sends no bot to and fro along it',()=>{
   }
   assert.ok(walked>100,'the bots set out for the box: '+walked);
 });
+
+test('a crate rain sends no bot twice for the box it could not reach',()=>{
+  const {s,cat,box,bot}=scene();
+  s.scheme={...s.scheme,rain:CT.SCHEMES.cratecraze.rain};
+  Object.assign(box,{landed:true,y:201});
+  const farther={...box,id:s.nextId++,x:420};
+  s.objs.push(farther);
+  const first=bot._crateMove(cat,ctx);
+  assert.equal(first.crate,box.id);
+  bot._commit({move:first},cat);
+  bot._endMove();
+  assert.equal(bot._crateMove(cat,ctx).crate,farther.id);
+  bot._commit({move:{...first,crate:farther.id}},cat);
+  assert.equal(bot._crateMove(cat,ctx),null);
+});
