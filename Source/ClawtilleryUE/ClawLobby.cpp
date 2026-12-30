@@ -858,9 +858,9 @@ bool AClawController::TakeNet(const TSharedPtr<FJsonObject>& Frame)
 	Net->TryGetBoolField(TEXT("tideAuto"), ClawLobbyUi::Memo.bTideByMap);
 	ClawLobbyUi::Memo.bTavernBill = false;
 	Net->TryGetBoolField(TEXT("tavernBill"), ClawLobbyUi::Memo.bTavernBill);
-	bool bRareCrates = true;
-	Net->TryGetBoolField(TEXT("rareCrates"), bRareCrates);
-	ClawLobbyUi::Memo.bPlainCrates = !bRareCrates;
+	bool bRare = true;
+	Net->TryGetBoolField(TEXT("rareCrates"), bRare);
+	ClawLobbyUi::Memo.bPlainCrates = !bRare;
 	Room.State = Next;
 	Room.Message = Text;
 	Room.MessageText = Display;

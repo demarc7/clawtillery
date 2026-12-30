@@ -97,7 +97,7 @@
   },
   {
     "find": "        m.scanT = 0.45; m.yaw = m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z);",
-    "replace": "        m.scanT = m.tab && dist<48 ? 0 : 0.45;\n        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z);"
+    "replace": "        m.scanT = m.tab && dist<48 ? 0 : 0.45;\n        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z, 0, m.yaw);"
   },
   {
     "find": "    // The best hand-over by card from here, or a short dry walk to a spot where",
@@ -323,5 +323,17 @@
   {
     "find": "bot:{persona,moved,flanked,previous,streak,t}});",
     "replace": "bot:{persona,moved,flanked,previous,streak,t,hauls}});"
+  },
+  {
+    "find": "    _pathYaw(cat, tx, tz, checkDt) {\n",
+    "replace": "    // Along a wall both ways are equally far from the goal. Without the way already taken a walker turns back\n    // at every scan and paces there until the time is up.\n    _pathYaw(cat, tx, tz, checkDt, taken = null) {\n"
+  },
+  {
+    "find": "      for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {\n",
+    "replace": "      for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {\n        if (taken != null && Math.cos(base + off - taken) < -0.5) continue;\n"
+  },
+  {
+    "find": "const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt);",
+    "replace": "const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt,leg.yaw);"
   }
 ]

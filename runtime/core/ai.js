@@ -373,10 +373,13 @@
       }
       return { steps: k, wall, x, y, z };
     }
-    _pathYaw(cat, tx, tz, checkDt) {
+    // Along a wall both ways are equally far from the goal. Without the way already taken a walker turns back
+    // at every scan and paces there until the time is up.
+    _pathYaw(cat, tx, tz, checkDt, taken = null) {
       const base = Math.atan2(tz - cat.z, tx - cat.x);
       let best = null;
       for (const off of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6]) {
+        if (taken != null && Math.cos(base + off - taken) < -0.5) continue;
         const s = this._safeSteps(cat, base + off, 4);
         if (s.steps < 2 || (checkDt && !this.sim.safeWalkStep(cat,this._cmd(cat,base+off),checkDt))) continue;
         const sc = s.steps * STEP * Math.cos(off) - Math.abs(off) * 6;
@@ -946,7 +949,7 @@
         if(Math.hypot(x,o.y+9-cat.y,z)<51 && x*Math.cos(leg.yaw)+z*Math.sin(leg.yaw)>0)return false;
       }
       if(!this.sim.safeWalkStep(cat,this._cmd(cat,leg.yaw),dt)){
-        const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt);
+        const alt=tx==null?null:this._pathYaw(cat,tx,tz,dt,leg.yaw);
         if(alt==null)return false;
         leg.yaw=alt;
         leg.scanT=.2;
@@ -980,7 +983,7 @@
       m.scanT -= dt;
       if (m.scanT <= 0 || m.yaw == null) {
         m.scanT = m.tab && dist<48 ? 0 : 0.45;
-        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z);
+        m.yaw = m.tab ? this._tabYaw(cat,m) : m.crate && dist<83 ? Math.atan2(m.z-cat.z,m.x-cat.x) : this._pathYaw(cat, m.x, m.z, 0, m.yaw);
         if (m.yaw == null) {
           const base = Math.atan2(m.z - cat.z, m.x - cat.x), s = this._safeSteps(cat, base, 1);
           if(s.wall && this._tryJump(cat,base,m,out))return out;
