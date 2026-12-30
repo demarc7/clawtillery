@@ -639,5 +639,9 @@
   {
     "find": "      if(item && (o.type==='epic'||o.type==='gold') && this.turn.catId",
     "replace": "      if(item && ['epic','gold','lucky'].includes(o.type) && this.turn.catId"
+  },
+  {
+    "find": "          // The way of the jump comes first, then the way off the wall.\n          const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;\n          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q]].find(",
+    "replace": "          // The way of the jump comes first, then the way off the wall. Under a sill only the floor touches her\n          // and names no wall, so the way she came is the last resort.\n          const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;\n          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q], [-c.vx / h, -c.vz / h]].find("
   }
 ]
