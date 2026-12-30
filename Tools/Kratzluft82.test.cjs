@@ -45,3 +45,16 @@ test('a slope a few steps ahead still gets its tunnel', () => {
   lab.run(150);
   assert.ok(lab.cat.x > 660, `only reached ${lab.cat.x.toFixed(0)}`);
 });
+
+// A new turn looks 20 degrees up. The scratch took the floor under the paws, moved the cat four units and was gone.
+test('looking up on open ground costs neither the scratch nor the turn', () => {
+  const lab = stage((x, y) => FLOOR - y, {x: 560, y: FLOOR + 10});
+  lab.run(20);
+  lab.cat.pitch = .35;
+  assert.equal(dig(lab), 2);
+  assert.equal(lab.sim.turn.phase, 'aim', 'the turn goes on');
+  lab.cat.pitch = 0;
+  assert.equal(dig(lab), 1, 'aiming lower digs');
+  lab.run(150);
+  assert.ok(lab.cat.x > 600, `only reached ${lab.cat.x.toFixed(0)}`);
+});

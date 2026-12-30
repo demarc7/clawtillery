@@ -149,6 +149,7 @@ const HINTS = new Map([
   ["Wähle ein Ziel auf der Karte.","Pick a target on the map."],
   ["Setze zuerst den Laserpunkt auf der Karte.","Place the laser dot on the map first."],
   ["Hier gibt es nichts zu kratzen.","Nothing to dig here."],
+  ["Zu hoch gezielt. Ziel tiefer oder auf eine Wand!","Aimed too high. Aim lower or at a wall!"],
   ["Das Seil hat keinen Halt gefunden.","The rope couldn't latch on."],
   ["Festes Land wählen","Choose solid ground"],
   ["Punkt auf trockenen Boden setzen","Place the marker on dry land"],

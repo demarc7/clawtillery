@@ -48,7 +48,7 @@ const FIXED=['Alle raus. Unentschieden!','Ab nächster Runde steigt das Wasser d
   'Hier ist kein Boden. Markiere Land oder eine Katze.','Fische im Anflug!','Der Sonnenstrahl kommt …','Saugroboter gestartet!',
   'SCHARF! Klick zum Zünden.','Balkonpfote im Anflug! Raus aus dem Ring.','Balkonpfote markiert. Einschlag im nächsten Zug!',
   'Fauch-Jet bereit! Starte mit Leertaste, W oder S.','Fauch-Jet abgelegt.','Schub verbraucht!','Das Wollseil ist gerissen!',
-  'Das Seil hat keinen Halt gefunden.','Hier gibt es nichts zu kratzen.','Abprall flach · H ändert ihn',
+  'Das Seil hat keinen Halt gefunden.','Hier gibt es nichts zu kratzen.','Zu hoch gezielt. Ziel tiefer oder auf eine Wand!','Abprall flach · H ändert ihn',
   'Abprall normal · H ändert ihn','Abprall hoch · H ändert ihn','Festes Land wählen','Punkt auf trockenen Boden setzen',
   'Außerhalb des Baumrings zielen','Zu nah am Kartenrand','Zu nah am Wasser','Kein Platz zum Landen','Landepunkt besetzt',
   'Eingang außerhalb des Baumrings setzen','Ausgang außerhalb des Baumrings wählen','Eingang nicht auf der Fähre setzen',

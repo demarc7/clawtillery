@@ -236,6 +236,7 @@ test('every weapon fires exactly once through native input', () => {
     assert.equal(s.turn.phase, 'aim', w);
     const {team, catId} = s.turn, info = CT.WEAPONS[w], seen = [];
     if (w === 'yarnSwing') s.activeCat().pitch = -.3; // the floor is the only anchor here
+    if (w === 'scratchDig') s.activeCat().pitch = 0; // looking up there is nothing to dig on this floor
     assert.ok(m.input({weapon: w}), w + ' can be selected');
     seen.push(...run(m, 1));
     assert.equal(s.turn.weapon, w);
