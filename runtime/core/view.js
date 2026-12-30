@@ -2683,7 +2683,9 @@
       // roof just to gain a few extra units of camera distance.
       const priorRim=this.lastRimOffset;
       this.lastRimOffset=null;
-      if(close && mode==='follow' && this.underRig===rig && t<this.underUntil && this.lastSubject===rig && dt>0) {
+      // After aiming, the last picture was taken from the muzzle, in front of the cat. From there the lens would
+      // go all the way round her. It has already been placed behind her.
+      if(close && mode==='follow' && this.mode!=='aim' && this.underRig===rig && t<this.underUntil && this.lastSubject===rig && dt>0) {
         const last=priorRim || V.sub(previousEye,pivot), length=V.len(last);
         const wanted=V.sub(cam.pos,pivot), r=V.len(wanted);
         if(length<85 && r<86) {
