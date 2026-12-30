@@ -646,6 +646,6 @@
   },
   {
     "find": "ammo: only({ slugger:3,",
-    "replace": "ammo: only({ disco:1, swap:1, slugger:3,"
+    "replace": "ammo: only({ purrwave:1, swap:1, slugger:3,"
   }
 ]

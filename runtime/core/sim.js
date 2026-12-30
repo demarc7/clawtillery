@@ -169,7 +169,7 @@
       return a;
     })(), crateRate: 0.7, noUnlock: true },
     artillery: { name: 'Artillerie', desc: 'Raketen, Granaten und Luftangriffe für Distanzduelle.', ammo: only({ luckyCat:1, mamaHam:1, chainTuna:2, meteorStorm:1, thunder:1, litter:2, yarnRocket: -1, hairball: -1, catnipCluster: 2, laserMissile: 1, saintBell: 1, sardineSwarm: 1, fishStrike: 1, clawShotgun: -1, skip: -1 }), crateRate: 0.2 },
-    brawl: { name: 'Hinterhofprügelei', desc: 'Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter.', ammo: only({ disco:1, swap:1, slugger:3, flamethrower:2, iceCannon:2, kamikaze:1, trojan:1, pawSwipe: -1, clawShotgun: -1, alleySMG: 3, blowDryer: 5, mouseTrap: 3, hairball: 3, jetpack: 3, yarnSwing: 3, teleport: 2, plank: 3, scratchDig: 3, skip: -1 }), crateRate: 0.4 },
+    brawl: { name: 'Hinterhofprügelei', desc: 'Nahkampf. Nach zwei ruhigen Runden gibt es wieder Schlafteleporter.', ammo: only({ purrwave:1, swap:1, slugger:3, flamethrower:2, iceCannon:2, kamikaze:1, trojan:1, pawSwipe: -1, clawShotgun: -1, alleySMG: 3, blowDryer: 5, mouseTrap: 3, hairball: 3, jetpack: 3, yarnSwing: 3, teleport: 2, plank: 3, scratchDig: 3, skip: -1 }), crateRate: 0.4 },
     builders: { name: 'Festungsbau', desc: 'Volles Arsenal, dazu mehr Bretter und Tunnel für deine Festung.', ammo: Object.assign({}, base, { plank: 10, scratchDig: 6, teleport: 1, jetpack: 1 }), crateRate: 0.3 },
   };
   // Optional rule sets. Append only, menus and saved profiles rely on the order and keys above.

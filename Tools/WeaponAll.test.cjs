@@ -496,7 +496,7 @@ test('the audit prints one complete line for every weapon', () => {
 
 test('Artillery and Alley Brawl hand out a few of the new weapons, the missions stay as tuned', () => {
   const fresh = ['ufo', 'disco', 'luckyCat', 'swap', 'purrwave', 'mamaHam', 'midnight'];
-  const kits = {artillery: {luckyCat: 1, mamaHam: 1}, brawl: {disco: 1, swap: 1}};
+  const kits = {artillery: {luckyCat: 1, mamaHam: 1}, brawl: {purrwave: 1, swap: 1}};
   for (const [scheme, kit] of Object.entries(kits)) {
     const {sim} = new Match({players: 2, catsPerTeam: 1, level: 'hirnsdorf', seed: 7, scheme}), mission = CT.startAmmo({mission: 5, scheme});
     for (const id of fresh) {
