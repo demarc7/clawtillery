@@ -2604,9 +2604,10 @@
           const off = [0, 0.7, 1.4].find(d => free(px + n[0] * d, up, pz + n[2] * d));
           if (off !== undefined) { c.x += n[0] * off; c.y = up; c.z += n[2] * off; continue; }
           // The wall leans over the head. If the way up is open a few units aside, step out there first.
-          // The way of the jump comes first, then the way off the wall.
+          // The way of the jump comes first, then the way off the wall. Under a sill only the floor touches her
+          // and names no wall, so the way she came is the last resort.
           const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;
-          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q]].find(([x, z]) => {
+          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q], [-c.vx / h, -c.vz / h]].find(([x, z]) => {
             for (let d = 1; d <= 9; d++) {
               if (!free(px + x * d, py, pz + z * d)) return false;
               if (free(px + x * d, up, pz + z * d)) return true;
