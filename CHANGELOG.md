@@ -6,6 +6,16 @@ Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neu
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
+## 31. Dezember 2026
+
+### [v0.1.0-20261231-013109](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-013109) · Ruhigere Kamera und neue Startwaffen
+
+- In der **Artillerie** startet jedes Team zusätzlich mit einer Winkekatze und einem Wellness-Schinken. Die **Hinterhofprügelei** bekommt Urschnurren und Platztausch. Kisten können diese Waffen nachliefern. Die Vorräte der Kampagne bleiben gleich. ([#167](https://github.com/demarc7/clawtillery/pull/167))
+- Die Kamera schwenkt bei einer Kehrtwende um den Bot und wechselt an Mauern und Türstürzen seltener abrupt die Richtung. Lässt du **Q** unter einem niedrigen Dach los, kehrt sie hinter die Katze zurück. Die **ruhige Kamera** schneidet nach entfernten Einschlägen direkt zurück. ([#168](https://github.com/demarc7/clawtillery/pull/168), [#172](https://github.com/demarc7/clawtillery/pull/172), [#173](https://github.com/demarc7/clawtillery/pull/173))
+- Bei der **Mitternachtsmaske** verdecken Zäune und Dächer die Zielmarkierung seltener. Das gilt auch beim letzten Hieb. ([#170](https://github.com/demarc7/clawtillery/pull/170))
+- Beim Sprung unter einem Sims kann die Katze einen Schritt zurücktreten, wenn dahinter Platz ist. ([#169](https://github.com/demarc7/clawtillery/pull/169))
+- Zielst du mit dem **Kratztunnel** über freiem Boden zu hoch, bekommst du einen Hinweis und kannst ohne Verlust von Vorrat und Zug neu zielen. Das Spiel prüft auch flache Winkel und Wände außer Reichweite. ([#171](https://github.com/demarc7/clawtillery/pull/171))
+
 ## 30. Dezember 2026
 
 ### [v0.1.0-20261230-212803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-212803) · Kleinerer Windows-Download und freie Sicht

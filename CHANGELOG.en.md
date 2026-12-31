@@ -6,6 +6,16 @@ Here you can find the changes in every published Windows version, newest first. 
 
 You can update the game via **F2 → Updates → Check for updates**. For an online match, everyone should have the same full version number. [Help with changing versions and transferring your profile](Tools/Versionen.en.md)
 
+## December 31, 2026
+
+### [v0.1.0-20261231-013109](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-013109) · Smoother camera and new starting weapons
+
+- In **Artillery**, each team starts with a Lucky Cat and a Wellness Ham. **Alley Brawl** adds Primal Purr and Trading Places. Crates can refill these weapons. Campaign supplies stay the same. ([#167](https://github.com/demarc7/clawtillery/pull/167))
+- The camera swings around bots when they turn to run and changes direction less abruptly near walls and doorways. Release **Q** under a low roof to return behind your cat. **Calm Camera** cuts back from distant blasts. ([#168](https://github.com/demarc7/clawtillery/pull/168), [#172](https://github.com/demarc7/clawtillery/pull/172), [#173](https://github.com/demarc7/clawtillery/pull/173))
+- Fences and roofs are less likely to hide the **Midnight Mask** target during the attack and its final strike. ([#170](https://github.com/demarc7/clawtillery/pull/170))
+- When you jump under a low ledge, your cat can step back to clear it if there is room. ([#169](https://github.com/demarc7/clawtillery/pull/169))
+- Aiming **Scratch Tunnel** too high over open ground now gives you a hint and lets you aim again without losing a charge or ending your turn. The check also covers glancing angles and walls beyond digging range. ([#171](https://github.com/demarc7/clawtillery/pull/171))
+
 ## December 30, 2026
 
 ### [v0.1.0-20261230-212803](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261230-212803) · Smaller Windows download and clearer camera views
