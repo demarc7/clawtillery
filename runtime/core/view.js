@@ -2541,13 +2541,23 @@
           // Keys, walls and the cat itself still move the lens gently.
           const turn=ui.handYaw-was.yaw, lift=ui.handTilt-was.tilt;
           if(turn || lift) {
+            this.handTurn=Math.abs(turn)+Math.abs(lift);
             const hub=[pivot[0],pivot[1]+9,pivot[2]], o=orbit(hub,this.eye), f=orbit(hub,this.focus);
             this.eye=along(hub,aim(o.yaw+turn,clamp(o.pitch+lift,-1.5,1.5)),o.reach);
             this.focus=along(hub,aim(f.yaw+turn,f.pitch),f.reach);
           }
         }
-        this.focus=V.lerp(this.focus,target,alpha);
-        this.eye=V.lerp(this.eye,eye,alpha);
+        const from=orbit(pivot,this.eye), to=orbit(pivot,eye), left=wrapped(to.yaw-from.yaw)*alpha, most=7*dt;
+        if(!ui.myTurn && mode==='follow' && this.mode==='follow' && this.lastSubject===rig && from.reach<to.reach*1.4 && Math.abs(left)>most) {
+          // A bot turns right round in a single step to run away. The straight way to the other side leads
+          // past her ears and whips the view about. Go round her instead, at a speed the eye can follow.
+          const turn=Math.sign(left)*most, look=orbit(pivot,this.focus), ahead=orbit(pivot,target);
+          this.focus=along(pivot,aim(look.yaw+turn,lerp(look.pitch,ahead.pitch,alpha)),lerp(look.reach,ahead.reach,alpha));
+          this.eye=along(pivot,aim(from.yaw+turn,lerp(from.pitch,to.pitch,alpha)),lerp(from.reach,to.reach,alpha));
+        } else {
+          this.focus=V.lerp(this.focus,target,alpha);
+          this.eye=V.lerp(this.eye,eye,alpha);
+        }
       }
       this.hand=ui.myTurn && Number.isFinite(ui.handYaw) && Number.isFinite(ui.handTilt) ? {rig,yaw:ui.handYaw,tilt:ui.handTilt} : null;
       // Avoid dragging the camera through a cliff when the look-ahead
@@ -2596,6 +2606,7 @@
       const flying=close && this.arriving && (away>60 || V.len(V.sub(this.eye,pivot))>160) && this.eyeWas && V.len(V.sub(previousEye,this.eyeWas))<40 &&
         shaken[1]>turn.waterLevel+6 && !view.state.terrain.sphereHit(...shaken,5);
       cam.pos=flying || (highShot && shaken[1]>level.height+5) ? shaken : this.safe(shaken,anchor,turn.waterLevel);
+      if(V.len(V.sub(cam.pos,shaken))>1)this.clippedAt=t;
       // The lens still lags a little behind its free place. The post may already be in between.
       if(mode==='swing' && V.len(V.sub(cam.pos,pivot))<60) {
         const free=this.safe(eye.slice(),pivot,turn.waterLevel,Infinity);
@@ -2606,7 +2617,12 @@
       if(close && mode==='follow' && V.len(V.sub(cam.pos,pivot))<29) {
         const back=V.sub(eye,pivot), yaw=Math.atan2(back[2],back[0]);
         const preferred=Math.atan2(back[1],Math.hypot(back[0],back[2]));
-        for(const a of [0,preferred,-.26,.55,1.12,1.48,-.64]) {
+        // Take the free height next to the one just shown. In a fixed order the lens leapt from below the cat to
+        // above her and back, as another height became free in each picture.
+        const shown=V.sub(previousEye,pivot),pitch=Math.atan2(shown[1],Math.hypot(shown[0],shown[2]));
+        const heights=[0,preferred,-.26,.55,1.12,1.48,-.64];
+        if(this.mode==='follow' && this.lastSubject===rig)heights.sort((a,b)=>Math.abs(a-pitch)-Math.abs(b-pitch));
+        for(const a of heights) {
           const alt=this.safe(along(pivot,aim(yaw,a),34),pivot,turn.waterLevel,34);
           const length=V.len(V.sub(alt,pivot));
           if(length>V.len(V.sub(cam.pos,pivot))+2) cam.pos=alt;
@@ -2699,6 +2715,8 @@
           let best=-Infinity;
           for(let offset=0;offset<=1;offset+=.10) {
             for(const sign of [-1,1]){
+              // Never far away from the side with room, or the lens dives below the cat and comes back.
+              if(offset>.35 && (pitch-angle)*sign<0)continue;
               const a=clamp(angle+offset*sign,-1.2,1.48);
               const axis=aim(rimYaw,a);
               const ray=tr.rayCast(pivot,axis,radius+4);
@@ -2718,7 +2736,25 @@
         const back=V.sub(cam.pos,pivot), length=V.len(back);
         const limit=V.len(V.sub(previousEye,pivot))+max(4,dt*480);
         if(length>limit)cam.pos=this.safe(cam.pos,pivot,turn.waterLevel,limit);
+        // Drawing in at a wall holds the old line for a moment, and another height may become free. The lens
+        // would leap there in one picture. Swing round the cat instead where the way is open, on top of what
+        // the hand turns. In the open its own easing is enough.
+        const from=V.norm(V.sub(previousEye,pivot)),to=V.sub(cam.pos,pivot),reach=V.len(to);
+        const wide=Math.acos(clamp(V.dot(from,V.norm(to)),-1,1)),most=dt*12+(this.handTurn||0);
+        if(t-this.clippedAt<.25 && wide>most && wide<3) {
+          // A lintel may close the first step. Then take the smallest one that is open, and come no closer than before.
+          const tr=view.state.terrain,least=min(reach,28,V.len(V.sub(previousEye,pivot)));
+          swing:for(let a=most;a<wide;a+=.1) {
+            const axis=V.norm(V.add(V.scale(from,sin(wide-a)),V.scale(V.norm(to),sin(a))));
+            const hit=tr.rayCast(pivot,axis,reach+4);
+            for(let room=hit ? min(reach,hit.dist-4) : reach;room>=least-.01;room-=3) {
+              const p=along(pivot,axis,room);
+              if(p[1]>turn.waterLevel+6 && !tr.sphereHit(...p,3)){cam.pos=p;break swing;}
+            }
+          }
+        }
       }
+      this.handTurn=0;
       // A shot that brushes past a wall or a roof closes the line to its point of view for a moment, and
       // the lens would drop from its free place onto the shot and stare at the ground. Stay out there as
       // long as the shot itself is in sight. Behind an edge swing round until it shows again. While the place
