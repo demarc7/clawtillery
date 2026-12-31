@@ -545,6 +545,9 @@ class Stage {
      this.from=near&&dot3(look,last.look)>-.3?
        {...last,age:0,mix:1,span:this.calm?.44:close?NEAR.span:kind==='aim'?.24:last.kind==='hold'?.36:.3}:null;
    }
+   // A blend that still runs would be dragged along when the core cuts back to the cat. The calm camera cuts
+   // with it instead of racing across the map.
+   if(this.calm&&this.from&&Math.hypot(...minus(goal.pos,last.pos))>260)this.from=null;
    // The core has just set off from the last picture. Nothing is left to blend.
    if(director.handed){this.from=null;director.handed=false;}
    let shown=goal;
