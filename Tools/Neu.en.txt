@@ -2,15 +2,20 @@ Clawtillery for Windows · Notes on This Test Version
 
 New in This Version
 
-The Windows download is smaller. All maps, voices and music are still
-included. Everyone in an online match needs the same version.
+Artillery now starts with one Lucky Cat and one Wellness Ham.
+Alley Brawl gets Primal Purr and Trading Places. Campaign missions
+keep their original supplies.
 
-Use Primal Purr against a wall and the camera shows your cat and the
-tunnel entrance. The Midnight Mask target stays in view under a roof.
+The camera follows turns at walls more smoothly. Let go of Q under
+a low roof and the view returns behind your cat. Calm Camera cuts
+back from distant blasts. The Midnight Mask camera keeps the mark
+in sight more often behind fences and roofs.
 
-On Casa, Hdorf, B54 and Gas Station, boards, fences and gates move out
-of the way when they hide your cat. Solid walls still provide cover.
-On B54 and Gas Station, window shutters now clear the door frames.
+Cats can step back to jump past low ledges. When you aim Scratch
+Tunnel too high over bare ground, a hint lets you try again without
+spending the charge or ending your turn.
+
+Everyone in an online match needs the same version.
 
 From the Previous Version
 

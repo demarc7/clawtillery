@@ -505,3 +505,18 @@ test('Artillery and Alley Brawl hand out a few of the new weapons, the missions 
     }
   }
 });
+
+test('the themed kits can refill their new weapons but keep other specials out of crates', () => {
+  for (const [scheme, expected] of [['artillery', ['luckyCat', 'mamaHam']], ['brawl', ['purrwave', 'swap']]]) {
+    const {sim} = new Match({players: 2, catsPerTeam: 1, level: 'hirnsdorf', seed: 7, scheme});
+    const cat = sim.activeCat(), team = sim.teams[cat.team];
+    sim.turn.round = 8;
+    for (const id of [...expected, 'disco']) {
+      const type = id === 'swap' ? 'utility' : 'epic';
+      // Leave space for just one item. The starting kit still controls eligibility.
+      for (const item of CT.supplyItems(sim, type)) team.ammo[item] = item === id ? 0 : 99;
+      sim._pickup(cat, {kind: 'crate', type, x: cat.x, y: cat.y, z: cat.z});
+      assert.equal(team.ammo[id], expected.includes(id) ? 1 : 0, scheme + ' crate: ' + id);
+    }
+  }
+});

@@ -58,3 +58,15 @@ test('looking up on open ground costs neither the scratch nor the turn', () => {
   lab.run(150);
   assert.ok(lab.cat.x > 600, `only reached ${lab.cat.x.toFixed(0)}`);
 });
+
+for (const [pitch, wall] of [[.35, 56], [.1, 200]]) {
+  test('a distant wall or a grazing scratch cannot spend the turn at pitch ' + pitch, () => {
+    const lab = stage((x, y) => (x < 560 + wall ? FLOOR : FLOOR + 120) - y, {x: 560, y: FLOOR + 10});
+    lab.run(20);
+    lab.cat.pitch = pitch;
+    assert.equal(dig(lab), 2);
+    assert.equal(lab.cat.digT, 0);
+    assert.equal(lab.sim.turn.phase, 'aim');
+    assert.ok(lab.log.some(e => e.text === 'Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'));
+  });
+}

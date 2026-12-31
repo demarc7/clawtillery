@@ -2,16 +2,20 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
-Der Windows-Download ist kleiner. Alle Karten, Stimmen und Musikstücke
-bleiben dabei. Für ein Online-Spiel brauchen alle dieselbe Version.
+In der Artillerie startet jedes Team zusätzlich mit einer Winkekatze
+und einem Wellness-Schinken. Die Hinterhofprügelei bekommt Urschnurren
+und Platztausch. Die Vorräte in der Kampagne bleiben gleich.
 
-Bei Urschnurren vor einer Wand zeigt die Kamera die Katze und den
-Tunneleingang. Bei der Mitternachtsmaske bleibt das Ziel auch unter
-einem Dach im Bild.
+An Wänden folgt die Kamera Richtungswechseln ruhiger. Lässt du Q unter
+einem niedrigen Dach los, kehrt sie hinter die Katze zurück. Die ruhige
+Kamera schneidet nach entfernten Einschlägen direkt zurück. Bei der
+Mitternachtsmaske verdecken Zäune und Dächer das Ziel seltener.
 
-Auf Casa, Hdorf, B54 und an der Tankstelle geben Bretter, Zäune und
-Tore den Blick auf die Katze frei. Feste Wände bleiben Deckung.
-Auf B54 und an der Tankstelle halten Fensterläden Abstand zum Türrahmen.
+Unter einem Sims kann die Katze zum Springen zurücktreten. Zielst du
+mit dem Kratztunnel über freiem Boden zu hoch, bekommst du einen Hinweis
+und kannst neu zielen. Vorrat und Zug bleiben erhalten.
+
+Für eine Online-Partie brauchen alle dieselbe Version.
 
 Aus der vorigen Version
 

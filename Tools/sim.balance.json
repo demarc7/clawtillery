@@ -638,7 +638,7 @@
   },
   {
     "find": "    _dig(c, dt) {\n",
-    "replace": "    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.\n    _digsOn(c) {\n      const d = c.digDir;\n      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 63);\n    }\n    _dig(c, dt) {\n"
+    "replace": "    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.\n    _digsOn(c) {\n      const d = c.digDir;\n      // Match the live 48-unit ray. A rising tunnel must bite into the surface, not just graze it.\n      const bite = d[1] > 0 ? 12 : 14;\n      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, bite) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);\n    }\n    _dig(c, dt) {\n"
   },
   {
     "find": "    _dropCrate() {\n",

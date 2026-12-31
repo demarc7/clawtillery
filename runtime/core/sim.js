@@ -2541,7 +2541,9 @@
     // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.
     _digsOn(c) {
       const d = c.digDir;
-      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 63);
+      // Match the live 48-unit ray. A rising tunnel must bite into the surface, not just graze it.
+      const bite = d[1] > 0 ? 12 : 14;
+      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, bite) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
     }
     _dig(c, dt) {
       c.digT -= dt; c.state = 'walk'; c.grounded = true;
