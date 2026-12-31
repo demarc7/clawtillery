@@ -826,22 +826,28 @@ class Host {
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.aceLine(mine)||(this.news?.text??(this.deedLine(events)||this.dropLine(skips)||this.boostLine(mine)));
+    // A higher-priority line may hide the summary, but the hits arrive only once.
+    const deed=this.deedLine(passed<=LIVE_TICKS?events:[]);
+    return this.aceLine(mine)||(this.news?.text??(deed||this.dropLine(skips)||this.boostLine(mine)));
   }
   // One short line about the attack that runs: the weapon, then whom it cost how much. It stays until the next turn.
   deedLine(events) {
     const {match:{sim,turnKey}}=this;
-    if(this.deed&&this.deed.turn!==turnKey)this.deed=null;
-    for(const e of events) {
-      if(e.e==='fire'&&CT.WEAPONS[e.weapon]&&!CT.WEAPONS[e.weapon].utility&&e.weapon!=='skip'&&this.deed?.weapon!==e.weapon)
-        this.deed={turn:turnKey,weapon:e.weapon,hits:new Map()};
-      if(e.e==='dmg'&&this.deed) {
+    const start=events.findLastIndex(e=>e.e==='turn')+1;
+    if(start||this.deed?.turn!==turnKey)this.deed=null;
+    // Instant attacks emit damage before fire. Look up the weapon first, within this turn only.
+    const shot=events.findIndex((e,i)=>i>=start&&e.e==='fire'&&CT.WEAPONS[e.weapon]&&!CT.WEAPONS[e.weapon].utility&&e.weapon!=='skip');
+    if(shot>=0&&this.deed?.weapon!==events[shot].weapon)
+      this.deed={turn:turnKey,weapon:events[shot].weapon,hits:new Map()};
+    if(!this.deed)return '';
+    for(let i=start;i<events.length;i++) {
+      const e=events[i];
+      if(e.e==='dmg'&&(i>=shot||e.sourceId===events[shot].catId)) {
         const hit=this.deed.hits.get(e.catId)||{loss:0,out:false};
         hit.loss+=Math.round(e.loss??e.amount??0);hit.out||=!!e.fatal;
         this.deed.hits.set(e.catId,hit);
       }
     }
-    if(!this.deed)return '';
     const all=[...this.deed.hits].filter(([,h])=>h.loss>0||h.out).sort((a,b)=>b[1].out-a[1].out||b[1].loss-a[1].loss);
     const list=all.slice(0,3).map(([id,h])=>(sim.catById(id)?.name||'?')+(h.out?' K.o.':' −'+h.loss));
     if(all.length>3)list.push('+'+(all.length-3));

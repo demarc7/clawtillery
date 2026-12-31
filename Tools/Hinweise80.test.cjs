@@ -221,3 +221,28 @@ test('one line sums up the attack: weapon, whom it hit and how hard, until the n
   host.news=null;host.match.turnKey='next';
   assert.equal(host.newsLine([],1,true),'');
 });
+
+test('an instant paw hit appears in the summary even when damage arrives before fire',t=>{
+  const {host,aim,sim}=open(t);
+  aim();
+  const cat=sim.activeCat(),foe=sim.cats.find(c=>c!==cat);
+  cat.yaw=0;
+  Object.assign(foe,{x:cat.x+26,y:cat.y,z:cat.z});
+  sim.turn.weapon='pawSwipe';
+  sim._fire(cat,1);
+  const events=sim.takeEvents();
+  assert.ok(events.some(e=>e.e==='dmg'&&e.catId===foe.id&&e.loss===1));
+  assert.equal(host.newsLine(events,1,true),'Pfotenhieb · '+foe.name+' −1');
+});
+test('a notice can hide an attack but cannot discard its hits or carry them into a new turn',t=>{
+  const {host,aim,sim}=open(t);
+  aim();
+  const [a,b]=sim.cats;
+  const fire={e:'fire',weapon:'yarnRocket',catId:a.id},hit={e:'dmg',catId:b.id,sourceId:a.id,loss:23};
+  assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'},fire],1,true),'Keine Munition!');
+  assert.equal(host.newsLine([hit],1,true),'Keine Munition!');
+  for(let i=0;i<20;i++)host.newsLine([],8,true);
+  assert.equal(host.newsLine([],8,true),'Wollrakete · '+b.name+' −23');
+  host.match.turnKey='next';
+  assert.equal(host.newsLine([fire,hit,{e:'turn'}],1,true),'');
+});
