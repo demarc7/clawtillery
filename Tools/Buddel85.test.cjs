@@ -19,6 +19,8 @@ function dig(t,{level,seed,yaw,pitch}) {
   if(yaw!==undefined)cat.yaw=yaw;
   cat.pitch=pitch;
   for(let i=0;i<60;i++)frame(1);
+  // Most of these are refused before they start by now. The few that get through still need the view.
+  sim._digsOn=()=>true;
   const from=[cat.x,cat.y,cat.z];
   match.input({key:'LeftMouseButton',down:true});frame(2);match.input({key:'LeftMouseButton',down:false});
   assert.notEqual(sim.turn.phase,'aim','the cat digs');

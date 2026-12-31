@@ -2204,6 +2204,7 @@
         case 'scratchDig':
           cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));
           if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }
+          if (!this._digsOn(cat)) { this._fail('Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }
           cat.digT = 2.6; cat.digAcc = 0;
           this.emit({ e: 'msg', text: `${cat.name} gräbt wie verrückt!` });
           consume(); break;
@@ -2536,6 +2537,11 @@
     _digs(c) {
       const d = c.digDir;
       return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
+    }
+    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.
+    _digsOn(c) {
+      const d = c.digDir;
+      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 63);
     }
     _dig(c, dt) {
       c.digT -= dt; c.state = 'walk'; c.grounded = true;

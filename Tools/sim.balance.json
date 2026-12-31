@@ -633,6 +633,14 @@
     "replace": "      if(live.length>=(shower?this.rain.most:6)&&!retire)return;\n"
   },
   {
+    "find": "          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n",
+    "replace": "          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n          if (!this._digsOn(cat)) { this._fail('Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }\n"
+  },
+  {
+    "find": "    _dig(c, dt) {\n",
+    "replace": "    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.\n    _digsOn(c) {\n      const d = c.digDir;\n      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 63);\n    }\n    _dig(c, dt) {\n"
+  },
+  {
     "find": "    _dropCrate() {\n",
     "replace": "    // Whom the next crate of a rain comes down near: the cat on turn or one of any living crew.\n    _rainCat(){\n      const rng=this.lootRng;\n      if(rng()<this.rain.near)return this.activeCat();\n      const crews=this.teams.map((_,i)=>this.cats.filter(c=>c.team===i&&c.alive&&c.hp>0)).filter(cats=>cats.length);\n      if(!crews.length)return this.activeCat();\n      const cats=crews[Math.floor(rng()*crews.length)];\n      return cats[Math.floor(rng()*cats.length)];\n    }\n    _dropCrate() {\n"
   },

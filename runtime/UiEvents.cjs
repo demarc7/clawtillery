@@ -73,6 +73,7 @@ const NOTICES=new Map(Object.entries({
   'Das Wollseil ist gerissen!':({weapon})=>`The ${weapon('Wollseil')} snapped!`,
   'Das Seil hat keinen Halt gefunden.':'The rope found nothing to grip.',
   'Hier gibt es nichts zu kratzen.':'Nothing to scratch here.',
+  'Zu hoch gezielt. Ziel tiefer oder auf eine Wand!':'Aimed too high. Aim lower or at a wall!',
   'Abprall flach · H ändert ihn':'Low bounce · H changes it',
   'Abprall normal · H ändert ihn':'Normal bounce · H changes it',
   'Abprall hoch · H ändert ihn':'High bounce · H changes it',
