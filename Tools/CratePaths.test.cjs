@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
 
-const DT = 1 / 60, CAT = 9, STRIDE = 94 * DT; // CAT_HIT and WALK in core/sim.js
+const DT = 1 / 60, CAT = 9, STRIDE = 63 * DT; // CAT_HIT and WALK in core/sim.js
 const CELL = 40, NEAR = 7, PICK = 20; // grid of standing points, arrival there, arrival at a crate (taken at 24)
 const REACH = 20; // seconds on the way, the rest of a 45 second turn is for the attack
 const LAST = 5; // four crates in each of the rounds 2-5: every cat is up exactly once
