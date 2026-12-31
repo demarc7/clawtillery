@@ -8,6 +8,14 @@ Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen
 
 ## 31. Dezember 2026
 
+### [v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251) · Killcam, größere Karten und Rückstoß
+
+- **Bewegung und Zielen.** Katzen laufen langsamer. Drücke die Leertaste zweimal innerhalb von 0,4 Sekunden für einen hohen Rückwärtssalto. Umschalt beruhigt das Visier. Die MP zieht nach oben und zur Seite. MP und Krallenschrot verlieren auf Distanz an Kraft.
+- **Kampf.** In einem normalen Zug kannst du ein Hilfsmittel und danach eine Waffe einsetzen. Die Königskralle schlägt viermal zu. Hilfskisten bringen manchmal doppelten und selten dreifachen Schaden für diesen Zug. Bots berücksichtigen den Bonus.
+- **Karten.** Acht Karten bieten mehr Bewegungsfreiheit. B54 und Tankstelle haben neue Details. Der Tsunami erreicht jetzt auch auf hoch gelegenen Karten die tieferen Bereiche. Vorsicht, er erfasst auch dein Team. Mit 16 Katzen dauert der Start einer Partie auf B54 und an der Tankstelle etwas länger als in der Vorversion.
+- **Kisten und Treffer.** Der Kistenabwurf läuft vor dem Zugtimer. Mit der Leertaste überspringst du ihn. Die Reliefkarte hebt neue Kisten hervor. Nur das Team, das eine Kiste einsammelt, liest den Inhalt. Der Trefferbericht erfasst Soforttreffer und zählt den Schaden auch während anderer Hinweise weiter.
+- **Lokale Wiederholungen.** Besonders starke Treffer siehst du noch einmal in Zeitlupe. Mit **S** speicherst du die Szene, mit der **Leertaste** überspringst du sie. Öffne mit **Tab** das Arsenal. **R** zeigt gespeicherte Szenen, **X** schaltet die Killcam um. Online bleibt das bisherige Tempo ohne Killcam erhalten. ([#174](https://github.com/demarc7/clawtillery/pull/174))
+
 ### [v0.1.0-20261231-013109](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-013109) · Ruhigere Kamera und neue Startwaffen
 
 - In der **Artillerie** startet jedes Team zusätzlich mit einer Winkekatze und einem Wellness-Schinken. Die **Hinterhofprügelei** bekommt Urschnurren und Platztausch. Kisten können diese Waffen nachliefern. Die Vorräte der Kampagne bleiben gleich. ([#167](https://github.com/demarc7/clawtillery/pull/167))

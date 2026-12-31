@@ -8,11 +8,11 @@ Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of 
 
 ## Quick start
 
-Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261231-013109/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
+Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261231-111251/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
 
 To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
 
-**New in this build** · The camera follows sharp turns more smoothly. Try Primal Purr in Alley Brawl or Lucky Cat in Artillery. If you aim Scratch Tunnel too high over open ground, you can aim again.
+**New in this build** · Try a backflip with two quick taps of Space. Local matches replay highlights. Press S to save one, then Tab and R to watch it again.
 
 ## Guides and feedback
 
@@ -36,7 +36,7 @@ To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the ga
 
 The download page and the game are freely accessible. You need a GitHub account to post on GitHub. Posts are public. Remove room codes, email addresses and other private information, including from screenshots and videos.
 
-**[Windows version v0.1.0-20261231-013109](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-013109)** · The portable Windows pre-release contains 21 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
+**[Windows version v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251)** · The portable Windows pre-release contains 21 maps and uses Unreal Engine 5.7.4. Two to four people can play online by invitation from a host.
 
 Press **F1 → F1** to choose **Low, Medium or Ultra**. The choice takes effect the next time you start the game. “Medium” keeps the details of the game world and reduces the load on the graphics card. A saved choice of the former “Flüssig” setting now appears as “Low”.
 

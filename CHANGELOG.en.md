@@ -8,6 +8,14 @@ You can update the game via **F2 → Updates → Check for updates**. For an onl
 
 ## December 31, 2026
 
+### [v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251) · Killcam, bigger maps and recoil
+
+- **Movement and aiming.** Cats walk more slowly. Tap Space twice within 0.4 seconds for a high backflip. Hold Shift to steady your aim. The SMG kicks up and sideways, and both the SMG and shotgun lose power at long range.
+- **Combat.** Use one utility and then one weapon in a regular turn. Royal Claw strikes four times. Utility crates can give double or, rarely, triple damage for that turn. Bots take the bonus into account.
+- **Maps.** Eight maps have more room to move. The B54 and the gas station have new details. The tsunami now reaches low ground even on high maps. Watch out for your own team. Starting a 16-cat match on the B54 or at the gas station takes a little longer than in the previous build.
+- **Crates and hits.** Watch a supply drop before the turn clock starts or press Space to skip it. The relief map highlights new crates. Only the collecting team sees what was inside. The attack summary includes instant hits and keeps counting damage while another message is on screen.
+- **Local replays.** Big hits get a slow-motion replay. Press **S** to save it or **Space** to skip it. Open the arsenal with **Tab**, then press **R** for saved clips or **X** to toggle replays. Online matches keep their usual pace without the killcam. ([#174](https://github.com/demarc7/clawtillery/pull/174))
+
 ### [v0.1.0-20261231-013109](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-013109) · Smoother camera and new starting weapons
 
 - In **Artillery**, each team starts with a Lucky Cat and a Wellness Ham. **Alley Brawl** adds Primal Purr and Trading Places. Crates can refill these weapons. Campaign supplies stay the same. ([#167](https://github.com/demarc7/clawtillery/pull/167))
