@@ -2,6 +2,9 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+Der Fauch-Jet hat jetzt 15 statt 9 Sekunden Schub. Beim Gleiten sparst du
+Sprit. Mit dem Mausrad kannst du die Kamera weiter zurückziehen.
+
 Katzen laufen langsamer. Tippe die Sprungtaste zweimal innerhalb von
 0,4 Sekunden für einen Rückwärtssalto. Pro Zug kannst du ein Hilfsmittel
 und eine Waffe einsetzen. Umschalt beruhigt beim Zielen die Atmung.
@@ -125,9 +128,8 @@ Der erste Abend
 
 Was sich geändert hat
 
-Der Fauch-Jet hat neun Sekunden Schub. Gleitflug spart Treibstoff.
-Im Rennen füllt jeder Fisch den Tank wieder ganz. Bei leerem Tank
-droht Fallschaden, also heb dir etwas für die Landung auf.
+Im Rennen füllt jeder Fisch den Tank des Fauch-Jets wieder ganz.
+Bei leerem Tank droht Fallschaden. Heb dir Sprit für die Landung auf.
 
 Das Mega-Wollknäuel rollt auf freier Bahn bis ans Wasser, an ein
 Hindernis oder an den Spielfeldrand. Es trifft jede Katze höchstens einmal.

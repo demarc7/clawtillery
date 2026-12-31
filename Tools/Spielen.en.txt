@@ -228,8 +228,9 @@ end. F6 or a new match through F2 ends the campaign.
 
 Controls
 WASD moves the cat. Space jumps forward. Two quick presses in a row turn
-that into a high backflip with very little steering. Turn the camera with the mouse. Hold Q to aim, and also hold
-Shift for fine adjustments. Hold the left mouse button to charge and
+that into a high backflip with very little steering. Turn the camera with
+the mouse. Scroll down for a wider view or up to zoom in. Hold Q to aim
+and Shift for fine adjustments. Hold the left mouse button to charge and
 release it to fire. Backspace cancels charging.
 For the Hairball Grenade and Catnip Cluster Bomb, 1 to 5 or B sets the fuse.
 The Alley Cat SMG wrenches the barrel up and sideways. Pull against it with the
@@ -242,6 +243,8 @@ H switches the bounce between low, normal and high. Both apply to your team
 until you change them again. U equips a newly found weapon.
 Without a mouse, arrow left and right or Z and X turn the cat, R and F
 raise and lower the aim. C puts the camera back behind the cat.
+Click to ready the Hiss Jet. Press Space, W or S to take off. You have
+15 seconds of thrust. Gliding uses no fuel.
 The minimap at the bottom right shows terrain, crates and the cats in their
 team colors. The golden ring marks the active cat.
 When crates drop after a turn, the camera briefly shows them. The turn clock

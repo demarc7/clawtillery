@@ -579,5 +579,9 @@
   {
     "find": "      if(flipping)this.flipAngle=TAU*smooth(.055,.88,jump);",
     "replace": "      if(flipping)this.flipAngle=TAU*smooth(.07,1.24,jump);"
+  },
+  {
+    "find": "    zoomBy(factor) { this.director.zoom=clamp(this.director.zoom*factor,.39,3.8); }",
+    "replace": "    zoomBy(factor) { this.director.zoom=clamp(this.director.zoom*factor,.39,6); }"
   }
 ]

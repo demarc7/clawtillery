@@ -5,7 +5,7 @@
 (function (global) {
   const CT = global.CT;
   CT.CHARGE_SECONDS = 1.6;
-  CT.JET_SECONDS = 9;
+  CT.JET_SECONDS = 15;
   // A new shove replaces both the source and any delayed attack, even
   // when the same cat pushed twice. A safe landing clears both together.
   CT.markKnock = (c, sourceId, attack) => {
@@ -90,7 +90,7 @@
     sunbeam: { name: "Sonnenstrahl", cat: 'Strikes', kind: 'target', ammo: 1, minRound: 3, desc: "Klick auf eine Stelle und ein glühender Sonnenstrahl bohrt sich senkrecht hinab. Sonnenbaden war nie tödlicher." },
     teleport: { name: "Schlafteleporter", cat: 'Utilities', kind: 'target', utility: true, ammo: 2, desc: "Klick auf eine freie Stelle und teleportier dich dorthin. Dein Zug geht danach weiter." },
     yarnSwing: { name: "Wollseil", cat: 'Utilities', kind: 'instant', utility: true, ammo: 3, desc: "Q halten und mit Linksklick einhaken. W/S klettern, A/D schwingen. Viermal gratis umhängen, solange du in der Luft bist. Leertaste zum Lösen." },
-    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Klick macht den Jet bereit. Starte mit Leertaste, W oder S. 9 Sekunden Schub. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
+    jetpack: { name: "Fauch-Jet", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Klick macht den Jet bereit. Starte mit Leertaste, W oder S. 15 Sekunden Schub. Beim Gleiten sparst du Sprit. Nach der Landung kannst du noch schießen." },
     plank: { name: "Kartonbrett", cat: 'Utilities', kind: 'target', utility: true, ammo: 3, desc: "Klick und bau ein Brett in Blickrichtung. Hebst oder senkst du das Ziel, kippt es mit. Dein Zug geht weiter." },
     scratchDig: { name: "Kratztunnel", cat: 'Utilities', kind: 'instant', utility: true, ammo: 2, desc: "Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet. Dein Zug geht danach weiter." },
     skip: { name: "Zug auslassen", cat: 'Utilities', kind: 'instant', ammo: -1, desc: "Lass diesen Zug aus und roll dich ein. Die anderen bomben sich ruhig ohne dich in Grund und Boden." },

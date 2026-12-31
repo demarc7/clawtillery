@@ -2,6 +2,9 @@ Clawtillery for Windows · Notes on This Test Version
 
 New in This Version
 
+The Hiss Jet now gives you 15 seconds of thrust, up from 9. Glide to save
+fuel. Use the mouse wheel to pull the camera farther back.
+
 Cats walk more slowly. Tap jump twice within 0.4 seconds for a backflip.
 Use one utility and one weapon per turn. Hold Shift to steady your aim.
 
@@ -122,9 +125,8 @@ The First Evening
 
 What Has Changed
 
-The Hiss Jet has nine seconds of thrust. Gliding saves fuel.
-In races, every fish refills the tank completely. An empty tank
-risks fall damage, so save something for the landing.
+In races, each fish refills the Hiss Jet completely. Save some fuel for
+landing to avoid fall damage.
 
 On a clear path, the Mega Yarn Ball rolls until it reaches the water, an
 obstacle or the edge of the arena. It hits each cat at most once.

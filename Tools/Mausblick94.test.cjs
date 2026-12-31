@@ -25,6 +25,37 @@ function world(t) {
  };
  return {h,frame,seen};
 }
+test('wheel zoom reaches six times the resting distance and still comes back in',t=>{
+ const {h,frame,seen}=world(t),director=h.scene.view.director;
+ const settle=()=>{for(let i=0;i<80;i++)frame(1);return seen(frame(1)).gap;};
+ const wheel=(step,n)=>{for(let i=0;i<n;i++)frame(1,{wheel:step});};
+ const rest=settle();
+ assert.equal(director.zoom,1);
+ wheel(-1,12);
+ const oldRange=settle();
+ wheel(-1,4);
+ assert.equal(director.zoom,6);
+ const wide=settle();
+ assert.ok(wide>oldRange*1.45 && wide>rest*5.5,'the camera actually pulls back');
+ wheel(-1,3);
+ assert.equal(director.zoom,6);
+ wheel(1,1);
+ assert.ok(settle()<wide*.95,'one notch back moves the camera immediately');
+ wheel(1,26);
+ assert.equal(director.zoom,.39);
+ assert.ok(settle()<rest*.55);
+});
+test('at maximum wheel zoom a wall behind the cat never blocks the line of sight',t=>{
+ const {h,frame}=world(t),s=h.match.sim,c=s.activeCat();
+ s.terrain.addBox(340,340,800,28,140,130);
+ for(let i=0;i<18;i++)frame(1,{wheel:-1});
+ const at=[c.x,c.y+6,c.z];
+ for(let i=0;i<60;i++){
+   const {pos}=frame(1).camera,d=pos.map((x,j)=>x-at[j]),length=Math.hypot(...d);
+   assert.ok(length>0 && !s.terrain.rayCast(at,d.map(x=>x/length),length-1),'cat stays in sight');
+ }
+ assert.equal(h.scene.view.director.zoom,6);
+});
 test('the view turns with a steady hand in the same tick and stops with it',t=>{
  const {h,frame,seen}=world(t);
  // The first touch leaves the automatic framing with its shoulder. Let that settle.

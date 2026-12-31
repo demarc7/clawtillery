@@ -1,15 +1,14 @@
 'use strict';
 // Run with: node --test Tools/JetStart79.test.cjs
 // Take-off of the jet (W38, J-01). A click on the ground only makes it ready, the first thrust starts and pays.
-// Everything goes through the keys of Match.input(). Expected numbers come from the order and from Befunde.md:
-// one jet per start, 9 s of thrust = 540 ticks, 74 LP for a fall from the ceiling with an empty tank.
+// Match.input() controls all 15 seconds of thrust. Falling from the ceiling with an empty tank costs 74 HP.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 require('../runtime/core/campaign.js');
 const {CT} = globalThis;
 
-const TICK = 1 / 60, TANK = 9, STOCK = 2;
+const TICK = 1 / 60, TANK = 15, STOCK = 2;
 
 // ------------------------------------------------------------ helpers
 const json = v => JSON.stringify(v);
@@ -377,8 +376,8 @@ test('a bot that takes over the seat walks off without starting the jet of the p
   assert.equal(stock(m), STOCK);
 });
 
-// ------------------------------------------------------------ unchanged: tank, landing, bots, race fish
-test('nine full seconds of thrust after a long wait, only an empty tank makes the landing hurt', () => {
+// ------------------------------------------------------------ tank, landing, bots, race fish
+test('fifteen full seconds of thrust after a long wait, only an empty tank makes the landing hurt', () => {
   const burn = ticks => {
     const m = armed(), c = m.sim.activeCat();
     run(m, 300);
@@ -388,12 +387,12 @@ test('nine full seconds of thrust after a long wait, only an empty tank makes th
     up(m, 'SPACE');
     return {m, c, n};
   };
-  const empty = burn(1000);
-  assert.equal(empty.n, 540, 'ticks of thrust');
+  const empty = burn(TANK / TICK + 1);
+  assert.equal(empty.n, TANK / TICK, 'ticks of thrust');
   until(empty.m, () => empty.c.grounded, 900);
   assert.equal(100 - empty.c.hp, 74, 'fall from the ceiling');
 
-  const last = burn(539);
+  const last = burn(TANK / TICK - 1);
   assert.equal(last.c.state, 'jet');
   near(last.c.fuel, TICK, 1e-6, 'one tick left');
   until(last.m, () => last.c.grounded, 900);

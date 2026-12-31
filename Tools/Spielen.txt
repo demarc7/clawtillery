@@ -234,9 +234,11 @@ die Missionsauswahl. F6 oder ein neues Match über F2 beendet die Kampagne.
 Steuerung
 WASD bewegt die Katze. Leertaste springt nach vorn. Zweimal kurz
 hintereinander wird daraus ein hoher Rückwärtssalto, der sich kaum
-lenken lässt. Mit der Maus die Kamera drehen. Q zum Zielen halten,
-zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
-und zum Schießen loslassen. Rücktaste bricht das Laden ab.
+lenken lässt. Mit der Maus drehst du die Kamera. Rolle das Mausrad zu dir,
+um mehr vom Gelände zu sehen, oder nach vorn, um näher heranzuzoomen.
+Halte Q zum Zielen und zusätzlich Umschalt für Feinkorrekturen.
+Halte die linke Maustaste zum Laden und lass sie zum Schießen los.
+Mit der Rücktaste brichst du das Laden ab.
 Bei Haarballgranate und Minz-Streubombe stellen 1 bis 5 oder B den Zünder ein.
 Die Rasselkater-MP reißt den Lauf hoch und zur Seite. Zieh während der Salve
 mit der Maus dagegen. MP und Krallenschrot verlieren mit der Entfernung Kraft.
@@ -248,6 +250,8 @@ H wechselt den Abprall zwischen flach, normal und hoch. Beides gilt für dein
 Team, bis du es wieder änderst. U rüstet eine frisch gefundene Waffe aus.
 Ohne Maus drehen Pfeil links und rechts oder Z und X die Katze, R und F
 heben und senken das Ziel. C stellt die Kamera wieder hinter die Katze.
+Ein Klick macht den Fauch-Jet bereit. Leertaste, W oder S starten den Flug.
+Du hast 15 Sekunden Schub. Beim Gleiten verbrauchst du keinen Sprit.
 Die Minikarte unten rechts zeigt Gelände, Kisten und die Katzen in ihren
 Teamfarben. Der goldene Ring markiert die aktive Katze.
 Fallen nach einem Zug Kisten, zeigt die Kamera sie kurz. Die Zugzeit läuft

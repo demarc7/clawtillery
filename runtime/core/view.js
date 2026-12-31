@@ -4121,7 +4121,7 @@
       return z>1?null:[x,y];
     }
     orbit(dx,dy) { this.director.orbit(dx,dy); }
-    zoomBy(factor) { this.director.zoom=clamp(this.director.zoom*factor,.39,3.8); }
+    zoomBy(factor) { this.director.zoom=clamp(this.director.zoom*factor,.39,6); }
     followActive() { this.director.free=null; this.director.intro=0; }
     shake(amount) { this.director.trauma=clamp(max(this.director.trauma,amount),0,16); }
     dispose() {

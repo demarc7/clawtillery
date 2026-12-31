@@ -47,10 +47,10 @@ test('a bot with little time left still gets its shot off',()=>{
  b.plan={weapon:'yarnRocket',yaw:c.yaw,pitch:c.pitch,power:.5};
  assert.ok(b.input(dt).actions.some(a=>a.a==='fireDown'));
 });
-test('nine seconds of effective thrust, glide does not spend fuel',()=>{
+test('fifteen seconds of effective thrust, glide does not spend fuel',()=>{
  const m=game(),s=m.sim,c=s.activeCat();
  s._startJet(c);
- assert.equal(c.fuel,9);
+ assert.equal(c.fuel,15);
  assert.equal(c.vy,230);
  // A high, empty air column lets us count burn ticks without hitting the ceiling.
  const step=held=>{
@@ -59,8 +59,8 @@ test('nine seconds of effective thrust, glide does not spend fuel',()=>{
    s._catAir(c,dt);
  };
  for(let i=0;i<60;i++)step({});
- assert.equal(c.fuel,9);
- for(let i=0;i<539;i++)step({jumpHeld:true,fwd:true});
+ assert.equal(c.fuel,15);
+ for(let i=0;i<CT.JET_SECONDS/dt-1;i++)step({jumpHeld:true,fwd:true});
  assert.ok(Math.abs(c.fuel-dt)<1e-6);
  assert.equal(c.state,'jet');
  step({jumpHeld:true});
@@ -90,7 +90,7 @@ test('targeting at 720p, 1080p and 2160p takes the same mouse travel; SHIFT stil
 });
 test('every airborne race pickup fills the current tank, also when a nearly full jet reaches the fish',()=>{
  let checkpoints=0;
- for(const fuel of [8.75,0.25])for(const [index,mission] of CT.MISSIONS.entries()){
+ for(const fuel of [CT.JET_SECONDS-.25,.25])for(const [index,mission] of CT.MISSIONS.entries()){
    if(mission.goal!=='race'||!mission.route?.length)continue;
    const h=new Host(null);
    h.init({seed:476,story:index+1,players:4,catsPerTeam:4,level:mission.level},'low');
@@ -104,7 +104,7 @@ test('every airborne race pickup fills the current tank, also when a nearly full
      Object.assign(c,{x,y,z,fuel});
      CT.Arcade.tick(s,dt);
      assert.equal(a.stage,i+1);
-     assert.equal(c.fuel,9,'race '+(index+1)+' checkpoint '+(i+1));
+     assert.equal(c.fuel,CT.JET_SECONDS,'race '+(index+1)+' checkpoint '+(i+1));
      assert.equal(s.teams[0].ammo.jetpack,1);
      checkpoints++;
    }
