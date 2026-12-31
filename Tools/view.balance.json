@@ -401,6 +401,10 @@
     "replace": "e.kind==='epic'?[.86,.46,1]:e.kind==='lucky'?[1,.56,.76]:[.96,.79,.53];"
   },
   {
+    "find": "      if(close && mode==='follow' && this.underRig===rig && t<this.underUntil && this.lastSubject===rig && dt>0) {\n",
+    "replace": "      // After aiming, the last picture was taken from the muzzle, in front of the cat. From there the lens would\n      // go all the way round her. It has already been placed behind her.\n      if(close && mode==='follow' && this.mode!=='aim' && this.underRig===rig && t<this.underUntil && this.lastSubject===rig && dt>0) {\n"
+  },
+  {
     "find": "        const royal=o.type==='gold',rare=royal||o.type==='epic',fake=o.type==='fake';\n        const smoke=royal?gold:",
     "replace": "        const royal=o.type==='gold',lucky=o.type==='lucky',rare=royal||lucky||o.type==='epic',fake=o.type==='fake';\n        const smoke=royal?gold:lucky?[1,.5,.74]:"
   },
