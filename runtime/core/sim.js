@@ -2204,7 +2204,7 @@
         case 'scratchDig':
           cat.digDir = aimVec(cat.yaw, CT.clamp(cat.pitch, -0.9, 0.35));
           if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }
-          if (!this._digsOn(cat)) { this._fail('Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }
+          if (!this._digsOn(cat)) { this._fail(cat.digDir[1] <= 0 ? 'Hier gibt es nichts zu kratzen.' : 'Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }
           cat.digT = 2.6; cat.digAcc = 0;
           this.emit({ e: 'msg', text: `${cat.name} gräbt wie verrückt!` });
           consume(); break;
@@ -2538,12 +2538,20 @@
       const d = c.digDir;
       return this.terrain.sphereHit(c.x + d[0] * 6, c.y + d[1] * 6, c.z + d[2] * 6, 14) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
     }
-    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.
+    // The claws can skim the ground, or the next wall can be out of reach.
+    // Preview the first four cuts on a private density grid. Reuse the live checks
+    // because each new cut changes the ground available to the following one.
     _digsOn(c) {
-      const d = c.digDir;
-      // Match the live 48-unit ray. A rising tunnel must bite into the surface, not just graze it.
-      const bite = d[1] > 0 ? 12 : 14;
-      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, bite) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);
+      const terrain = Object.assign(Object.create(this.terrain), {
+        d: this.terrain.d.slice(), dirty: new Set(), carton: new Map(this.terrain.carton), observeEdit: null
+      });
+      const preview = Object.assign(Object.create(this), {terrain, emit() {}});
+      const probe = {...c, digT: 2.6, digAcc: 0};
+      for (let tick = 0; tick < 16; tick++) {
+        preview._dig(probe, 1 / 60);
+        if (!probe.digT) return false;
+      }
+      return true;
     }
     _dig(c, dt) {
       c.digT -= dt; c.state = 'walk'; c.grounded = true;

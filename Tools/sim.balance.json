@@ -634,11 +634,11 @@
   },
   {
     "find": "          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n",
-    "replace": "          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n          if (!this._digsOn(cat)) { this._fail('Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }\n"
+    "replace": "          if (!this._digs(cat)) { this._fail('Hier gibt es nichts zu kratzen.'); return; }\n          if (!this._digsOn(cat)) { this._fail(cat.digDir[1] <= 0 ? 'Hier gibt es nichts zu kratzen.' : 'Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'); return; }\n"
   },
   {
     "find": "    _dig(c, dt) {\n",
-    "replace": "    // Looking up, only the floor under the paws is in reach, and the tunnel would be over after a step.\n    _digsOn(c) {\n      const d = c.digDir;\n      // Match the live 48-unit ray. A rising tunnel must bite into the surface, not just graze it.\n      const bite = d[1] > 0 ? 12 : 14;\n      return this.terrain.sphereHit(c.x + d[0] * 27, c.y + d[1] * 27, c.z + d[2] * 27, bite) || !!this.terrain.rayCast([c.x, c.y, c.z], d, 48);\n    }\n    _dig(c, dt) {\n"
+    "replace": "    // The claws can skim the ground, or the next wall can be out of reach.\n    // Preview the first four cuts on a private density grid. Reuse the live checks\n    // because each new cut changes the ground available to the following one.\n    _digsOn(c) {\n      const terrain = Object.assign(Object.create(this.terrain), {\n        d: this.terrain.d.slice(), dirty: new Set(), carton: new Map(this.terrain.carton), observeEdit: null\n      });\n      const preview = Object.assign(Object.create(this), {terrain, emit() {}});\n      const probe = {...c, digT: 2.6, digAcc: 0};\n      for (let tick = 0; tick < 16; tick++) {\n        preview._dig(probe, 1 / 60);\n        if (!probe.digT) return false;\n      }\n      return true;\n    }\n    _dig(c, dt) {\n"
   },
   {
     "find": "    _dropCrate() {\n",

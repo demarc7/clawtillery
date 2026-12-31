@@ -70,3 +70,27 @@ for (const [pitch, wall] of [[.35, 56], [.1, 200]]) {
     assert.ok(lab.log.some(e => e.text === 'Zu hoch gezielt. Ziel tiefer oder auf eine Wand!'));
   });
 }
+
+test('a rising cut can reach a wall even when its centre is beyond the first ray', () => {
+  const lab = stage((x, y) => (x < 616 ? FLOOR : FLOOR + 120) - y, {x: 560, y: FLOOR + 10});
+  lab.run(20);
+  lab.cat.pitch = .2;
+  assert.equal(dig(lab), 1);
+  lab.run(150);
+  assert.ok(lab.cat.x > 660);
+});
+
+test('testing the cut leaves live terrain, boards and replay events alone', () => {
+  const lab = stage((x, y) => FLOOR - y, {x: 560, y: FLOOR + 10});
+  lab.run(20);
+  const t = lab.sim.terrain;
+  const before = t.d.slice(), version = t.version, events = lab.sim.events.length;
+  t.dirty.clear();
+  t.observeEdit = () => assert.fail('preview reported a terrain edit');
+  lab.cat.digDir = [1, 0, 0];
+  assert.ok(lab.sim._digsOn(lab.cat));
+  assert.deepEqual(t.d, before);
+  assert.equal(t.version, version);
+  assert.equal(t.dirty.size, 0);
+  assert.equal(lab.sim.events.length, events);
+});
