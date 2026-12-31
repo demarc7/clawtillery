@@ -9,9 +9,10 @@ const [folder,...wanted]=args.filter(a=>!a.startsWith('--')),card=args.includes(
 if(!folder)throw new Error('Missing output folder');
 const {CT}=globalThis,sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
-// Eye and target of the overview, chosen for the landmark of each map.
-const views={b54:[560,440,1400,600,205,740,62], tankstelle:[1180,470,1700,820,210,700,50]};
-const banners={b54:[470,290,1275,470,248,760,27], tankstelle:[900,330,1660,640,265,800,24]};
+// Eye and target of the overview on the 1600 board of the plan, chosen for the landmark of each map.
+const views={b54:[560,470,1160,600,190,740,78], tankstelle:[1180,470,1700,820,210,700,50]};
+const onField=(id,v)=>{const wide=CT.spread(id);return wide?[...wide.point(v.slice(0,3)),...wide.point(v.slice(3,6)),v[6]]:v;};
+const banners={b54:[440,300,1130,470,248,760,37], tankstelle:[900,330,1660,640,265,800,24]};
 function crc(b){let c=-1;for(const v of b){c^=v;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;}return (c^-1)>>>0;}
 function png(file,w,h,rgb){
   const raw=Buffer.alloc((3*w+1)*h);
@@ -32,7 +33,7 @@ function collect(view){
 }
 function render(view,cam,W,H){
   const eye=cam.slice(0,3),z=norm(sub(cam.slice(3,6),eye)),x=norm(cross(z,[0,1,0])),y=cross(x,z),f=H/2/Math.tan((cam[6]||46)*Math.PI/360);
-  const {env}=view,sun=norm(env.sunDir.map((v,i)=>i===1?Math.max(.35,Math.abs(v)):v)),sx=norm(cross(sun,[0,1,.01])),sy=cross(sx,sun),S=3072,span=1500,mid=[800,200,800];
+  const {env}=view,sun=norm(env.sunDir.map((v,i)=>i===1?Math.max(.35,Math.abs(v)):v)),sx=norm(cross(sun,[0,1,.01])),sy=cross(sx,sun),S=3072,{width:fw,depth:fd}=view.state.level,span=1500*Math.max(fw,fd)/1600,mid=[fw/2,200,fd/2];
   const shade=new Float32Array(S*S).fill(-1e9),depth=new Float32Array(W*H).fill(1e9),color=new Float32Array(W*H*3),normal=new Float32Array(W*H*3),glow=new Uint8Array(W*H);
   const items=collect(view);
   const raster=(P,w,h,put)=>{
@@ -101,9 +102,11 @@ try{
     const host=new Host(cache),cats=card||args.includes('--empty')?1:4;
     host.frame({init:{level:id,seed:476,players:cats>1?4:2,catsPerTeam:cats,bots:2,voice:'off'},quality:'ultra',width:1920,height:1080,steps:0});
     const view=host.scene.view,[w,h]=card?[1024,256]:(option('size')||'1600x900').split('x').map(Number),q=2;
-    const cam=option('view')?.split(',').map(Number)||(card?banners:views)[id]||[1400,620,1900,800,190,760,46];
+    const cam=option('view')?.split(',').map(Number)||onField(id,(card?banners:views)[id]||[1400,620,1900,800,190,760,46]);
     // The scenery on the side of the camera is hidden, as in the match.
     view.camera.pos=cam.slice(0,3);CT.tickUltraSet(view);
+    // Puts out the scatter around this camera.
+    view.life(0,cam.slice(0,3),norm(sub(cam.slice(3,6),cam.slice(0,3))));
     const big=render(view,cam,w*q,h*q),tone=v=>Math.round(255*Math.min(1,Math.max(0,((v*(2.51*v+.03))/(v*(2.43*v+.59)+.14)))**(1/2.2)));
     const rgb=Buffer.alloc(w*h*3);
     for(let j=0;j<h;j++)for(let i=0;i<w;i++)for(let k=0;k<3;k++){let s=0;for(let a=0;a<q;a++)for(let b=0;b<q;b++)s+=big[((j*q+a)*w*q+i*q+b)*3+k];rgb[(j*w+i)*3+k]=tone(s/q/q*.92);}

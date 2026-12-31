@@ -178,11 +178,83 @@
 // then come sky, horizon, distance fog, water, key, upper bounce and lower bounce.
 // All load-bearing shapes go through stage's destructible field. The distant models
 // are deliberately outside the arena. Never use visual detail to decide footing.
+// The plans below are drawn on a board of 1600 by 1600. grow stretches them to the real field: open
+// ground, lanes and yards by a lot, houses less. Heights only grow above the ground floor, so the water
+// line, the drains and the spawn heights stay. Terrain and trim go through the same curve, therefore
+// they cannot drift apart. pinned() keeps the shape of trees, cars and machines.
+const pins=[];
+function pinned(x,z,y,s,draw){pins.push({x,z,y,s});try{return draw();}finally{pins.pop();}}
+CT.pinned=()=>pins[pins.length-1]||null;
+function curve(base,spans=[]){
+  const knots=[[0,0,base]];let at=0,sum=0;
+  const add=(to,rate)=>{if(to<=at)return;knots[knots.length-1][2]=rate;sum+=(to-at)*rate;at=to;knots.push([at,sum,base]);};
+  for(const [a,b,rate] of spans){add(a,base);add(b,rate);}
+  add(1600,base);
+  const find=(p,k)=>{let i=knots.length-2;while(i>0&&p<knots[i][k])i--;return knots[i];};
+  return {size:sum,to:p=>{const [a,b,r]=find(p,0);return b+(p-a)*r;},from:w=>{const [a,b,r]=find(w,1);return a+(w-b)/r;},rate:p=>find(p,0)[2]};
+}
+CT.spread=(cache=>id=>{
+  if(cache.has(id))return cache.get(id);
+  const g=Object.hasOwn(CT.region,id)&&CT.region[id].grow;
+  let out=null;
+  if(g){
+    const X=curve(g.base,g.x),Z=curve(g.base,g.z),floor=g.floor||172,H=g.high||560,W=Math.round(X.size/8)*8,D=Math.round(Z.size/8)*8;
+    const Y={to:y=>y>floor?floor+(y-floor)*g.up:y,from:y=>y>floor?floor+(y-floor)/g.up:y,rate:y=>y>floor?g.up:1};
+    const pin=(p=CT.pinned())=>p&&{...p,s:Math.min(p.s,g.base),X:X.to(p.x),Y:Y.to(p.y),Z:Z.to(p.z)};
+    const point=([x,y,z],r)=>r?[r.X+(x-r.x)*r.s,r.Y+(y-r.y)*r.s,r.Z+(z-r.z)*r.s]:[X.to(x),Y.to(y),Z.to(z)];
+    const value=(f,u,v)=>typeof f==='function'?f(u,v):f;
+    // The same list as column() in stage(), but in units of the stretched field.
+    function column(parts,x,z){
+      const u=X.from(x),v=Z.from(z),rx=X.rate(u),rz=Z.rate(v),list=[];
+      for(const b of parts){
+        const r=b.rigid,U=r?r.x+(x-r.X)/r.s:u,V=r?r.z+(z-r.Z)/r.s:v,p=r?r.s:rx,q=r?r.s:rz;
+        let edge=b.edge(U,V);
+        if(edge*Math.min(p,q)<-22)continue;
+        // Across a wall the distance grows with the rate of that axis. The gradient tells which one it is.
+        if(p===q)edge*=p;
+        else if(Math.abs(edge)<16){
+          const du=b.edge(U+.5,V)-b.edge(U-.5,V),dv=b.edge(U,V+.5)-b.edge(U,V-.5),k=Math.hypot(du,dv);
+          edge*=k>.05?k/Math.hypot(du/p,dv/q):Math.min(p,q);
+        }else edge*=Math.min(p,q);
+        if(edge<-22)continue;
+        const top=value(b.top,U,V),bottom=value(b.bottom,U,V),lift=h=>r?r.Y+(h-r.y)*r.s:Y.to(h);
+        let lean=1;
+        if(b.lean){const c=b.lean(U,V);lean=1/Math.hypot(1,Math.sqrt(Math.max(0,1/(c*c)-1))*(r?r.s:Y.rate(top))/Math.min(p,q));}
+        list.push({edge,top:lift(top),bottom:lift(bottom),tone:b.tone,lean});
+      }
+      return list;
+    }
+    function material(parts,x,y,z){
+      const u=X.from(x),v=Z.from(z),h=Y.from(y);
+      let tone=0,best=-20;
+      for(const b of parts){
+        const r=b.rigid,U=r?r.x+(x-r.X)/r.s:u,V=r?r.z+(z-r.Z)/r.s:v,H=r?r.y+(y-r.Y)/r.s:h,edge=b.edge(U,V);
+        if(edge<best)continue;
+        const score=Math.min(edge,value(b.top,U,V)-H,H-value(b.bottom,U,V));
+        if(score>=best){tone=b.tone;best=score;}
+      }
+      return tone;
+    }
+    // Trim is drawn on the plan. Nine numbers per corner: place, normal, colour.
+    function bend(v,from,end,r){
+      for(let i=from;i<end;i+=9){
+        const p=[v[i],v[i+1],v[i+2]],k=r?[1,1,1]:[X.rate(p[0]),Y.rate(p[1]),Z.rate(p[2])],q=point(p,r);
+        const n=[v[i+3]/k[0],v[i+4]/k[1],v[i+5]/k[2]],l=Math.hypot(...n)||1;
+        for(let j=0;j<3;j++){v[i+j]=q[j];v[i+3+j]=n[j]/l;}
+      }
+    }
+    // The scenery around the field grows with it and keeps its water line.
+    function backdrop(side,water){const k=Math.max(W,D)/1600;side.scale=[k,k,k];side.pos[1]=water*(1-k);}
+    out={W,D,H,X,Y,Z,pin,point,column,material,bend,backdrop};
+  }
+  cache.set(id,out);return out;
+})(new Map());
 const region = CT.region = {
   hirnsdorf: {
+    grow:{base:1.6,up:1.04},
     name:'Hirnsdorf', theme:'backyard', blurb:'Schweinehof mit Futtergasse, Trögen und zwei Heuböden.',
     colors:'87713f c39054 e4b755 a24631 79a34f 60392e 559cd6 fddf95 e5be86 699b84 ffe2a6 a2c1dc d38255',
-    haze:[1010,3920], sun:[-.51,.55,-.67],
+    haze:[1650,6250], sun:[-.51,.55,-.67],
     build({deck,oval,ramp,prop}){
       // A low cart track between two farrowing sheds. Ramps reach the hay lofts
       // from either end. The middle of each loft is open underneath.
@@ -218,9 +290,10 @@ const region = CT.region = {
     }
   },
   graz: {
+    grow:{base:1.7,up:1.04},
     name:'Graz', theme:'rooftops', blurb:'Vom Schlossberg über die Murinsel in die roten Dächer der Altstadt.',
     colors:'d2a375 ac4c36 58896d b3cec6 3a757c 804336 456899 ffac72 c69a8c 337981 ffc699 aeb0db d08464',
-    haze:[935,3920], sun:[.66,.44,-.58],
+    haze:[1550,6250], sun:[.66,.44,-.58],
     build({deck,oval,ramp,prop}){
       // Two banks at different elevations. The island is the low, exposed shortcut.
       oval(791,800,119,229,125,4);
@@ -267,9 +340,10 @@ const region = CT.region = {
     }
   },
   schloss: {
+    grow:{base:1.5,up:1.04},
     name:'Schloss', theme:'harbor', blurb:'Vier Bastionen, ein Wassergraben und ein umkämpfter Innenhof.',
     colors:'928789 e3bc8c 305c65 a53a4c c1924c 668c5c 443d78 ea9184 a87f94 376773 ffc594 8796cb b4644e',
-    haze:[1070,4310], sun:[-.45,.47,.76],
+    haze:[1750,6900], sun:[-.45,.47,.76],
     build({deck,oval,ramp,prop}){
       deck(800,800,296,296,139,1,0,89);
       oval(800,800,155,155,148,4);
@@ -309,9 +383,10 @@ const region = CT.region = {
     }
   },
   weedshop: {
+    grow:{base:1.45,up:1.04},
     name:'Weed Shop', theme:'kitchen', blurb:'Zwischen Neonregalen und Pflanzkübeln zur Kasse auf dem Tresen.',
     colors:'3e3852 b17149 d3a880 14746a 709341 d34f80 242142 854390 674874 2a696d ffc6a8 7ec4c2 c45b91',
-    haze:[810,3010], sun:[.45,.76,-.45],
+    haze:[1350,4800], sun:[.45,.76,-.45],
     build({deck,oval,ramp,prop}){
       // A shop counter with a break in the middle, surrounded by four planting benches.
       for(const s of [-1,1]){
@@ -348,15 +423,17 @@ const region = CT.region = {
     }
   },
   casa: {
+    grow:{base:1.5,up:1.3,high:640,x:[[60,334,1.7],[834,926,2.2],[1316,1560,1.7]],z:[[60,436,1.7],[940,1270,2]]},
     name:'Casa', theme:'backyard', blurb:'Vom Holzbalkon durch die Garagenbögen in den Obstgarten.',
     colors:'ffe3a1 c96943 ccb99f 909698 87ae55 3b713c 58a7df ffe5aa c1d7bc 4c9a98 ffe3ad b7d9ed ce9968',
-    haze:[1400,4500],sun:[.44,.74,.5],
+    haze:[2300,7200],sun:[.44,.74,.5],
     build:tools=>houseLot(tools,'casa')
   },
   hdorf: {
+    grow:{base:1.5,up:1.3,high:640,x:[[692,906,2],[1262,1340,2.4]],z:[[250,600,1.9],[1302,1500,1.9]]},
     name:'Hdorf', theme:'backyard', blurb:'Durch die Einfahrt zum Traktor, über das Solardach zurück.',
     colors:'ffe9b5 ca6341 d7c4a6 747b80 88a64f 467240 539bd2 ffd593 eac592 4c8982 ffd395 b8cfe9 d87d4b',
-    haze:[1240,4250],sun:[-.61,.59,.53],
+    haze:[2050,6800],sun:[-.61,.59,.53],
     build:tools=>houseLot(tools,'hdorf')
   }
 };
@@ -409,9 +486,11 @@ function houseLot({deck,oval,prop,layer,machine=()=>{}},id){
     // Street light, planter tubs and orchard.
     oval(840,1088,6,6,269,3,142);
     for(const [x,z] of [[257,470],[238,761],[332,1083],[590,336],[1090,351],[1350,1117]]){
-      oval(x,z,12,12,249,2,145);
-      oval(x,z,46,46,281,5,225);
-      oval(x,z,33,33,301,5,258);
+      pinned(x,z,158,1.4,()=>{
+        oval(x,z,12,12,249,2,145);
+        oval(x,z,46,46,281,5,225);
+        oval(x,z,33,33,301,5,258);
+      });
     }
     for(const [x,z] of [[622,967],[824,517],[436,383],[1179,1171],[1378,862],[191,1150],[892,352],[728,1126]])
       prop('vase',x,z,21,44);
@@ -453,7 +532,8 @@ function houseLot({deck,oval,prop,layer,machine=()=>{}},id){
     roof(1341,1496,266,851,245,.47);
     // Keep silhouettes and simulation together. Wheels use round side profiles,
     // the cab, hopper, and toolbar each have their own destructible cores.
-    function vehicle(type,x,z){
+    const vehicle=(type,x,z)=>pinned(x,z,158,1.4,()=>assemble(type,x,z));
+    function assemble(type,x,z){
       const tyre=(a,d,r,w)=>{
         const h=(u,v)=>Math.sqrt(Math.max(0,(r-2)**2-(v-d)**2));
         layer(a,d,w,r,(u,v)=>161+r-h(u,v),(u,v)=>161+r+h(u,v),3,
@@ -649,18 +729,22 @@ const country=(()=>{
       box(-49,49,22,[30,8]);box(-32,24,18,[48,24]);
       note('car',{x,z,y,along,tone});
     }
-    return {...t,note,put,block,mass,road,sag,ball,cone,tree,fir,hall,roof,post,bush,car};
+    const still=(f,k)=>(x,z,y,...a)=>pinned(x,z,y,k,()=>f(x,z,y,...a));
+    const lamp=(x,z,y,s)=>pinned(x,z,y,1.25,()=>note('lamp',{x,z,y,s}));
+    return {...t,note,lamp,put,block,mass,road,sag,ball,cone,tree:still(tree,1.45),fir:still(fir,1.4),hall,roof,post,bush:still(bush,1.3),car:still(car,1.25)};
   }
 
   const places={};
   // Main road 54 through Hirnsdorf, house by house as it stands along the street, drawn by hand:
   // villa, yellow house, garden gate, barn with brick lattices, hay barn, bus stop, brown roof, fire station, filling station.
   places.b54={
+    // Lanes, street, brook and orchard are wide, the houses keep their proportions.
+    grow:{base:1.67,up:1.4,high:640,x:[[234,268,3],[520,602,2],[808,896,2.1],[902,1006,2]],z:[[46,200,1.6],[352,402,3],[886,1116,2.3],[1274,1408,2]]},
     name:'B54 Hirnsdorf', theme:'backyard', blurb:'Die ganze Ortsdurchfahrt: Villa, Stadel und Tankstelle auf der einen Seite, Bach und Bauernhöfe auf der anderen.',
     colors:'86a94c 656b70 f2dfae c4532d 8a5832 4c7a35 4f9be0 ffe3b0 dcc79c 4f8c80 ffe9bd bcd6f2 cf9560',
-    haze:[1300,4300], sun:[-.52,.6,.6],
+    haze:[2200,6900], sun:[-.52,.6,.6],
     build(t){
-      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car}=kit(t),noise=makeNoise(54);
+      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car,lamp}=kit(t),noise=makeNoise(54);
       const g=160,low=84,south=g+26;
       // The brook follows the road, then turns away behind the pale house.
       const ditch=path([[-40,1222,0,64],[500,1227,0,67],[900,1224,0,66],[1010,1268,0,60],[1130,1345,0,56],[1640,1350,0,56]]);
@@ -761,8 +845,9 @@ const country=(()=>{
       hall(916,1020,390,500,g,g+66,2,[['s',968,50,56],['n',968,50,56]],{look:'plain',t:17,skin:'efe9dc'});
       roof(916,1020,390,500,g+66,.85,3,{gable:4,over:12});note('gablewood',{x:968,z:500,y:g+72,w:44,h:38,side:'s',warm:true});
       for(const z of [418,470])note('pane',{x:916,z,y:g+40,side:'w',look:'plain',w:20,h:18});
+      pinned(1028,578,g,1.4,()=>{
       block(1006,1050,560,596,g+30,3,g+6);block(1026,1046,564,592,g+56,3,g+20);block(1050,1072,560,596,g+20,1,g+4);
-      note('loader',{x:1028,z:578,y:g});
+      note('loader',{x:1028,z:578,y:g});});
       // Front garden with a low wall, picket fence, notice board and two fruit trees.
       block(900,1004,874,884,g+16,1,g-10);block(900,910,780,884,g+16,1,g-10);
       note('fence',{pts:[[902,784],[902,880],[1002,880]],y:g+16,h:30,look:'picket'});
@@ -771,7 +856,7 @@ const country=(()=>{
       // Bus stop.
       block(1018,1126,850,858,g+70,1,g-8);block(1018,1026,850,888,g+70,1,g-8);post(1120,884,g,g+78,1,6);post(1022,884,g,g+78,1,6);
       block(1008,1136,842,896,g+88,1,g+72,8);block(1046,1098,862,876,g+22,4,g+12);block(1048,1054,862,876,g+14,4,g-6);block(1090,1096,862,876,g+14,4,g-6);
-      note('shelter',{x:1008,X:1136,z:842,Z:896,y:g+88});note('stop',{x:1148,z:890,y:g+8});
+      note('shelter',{x:1008,X:1136,z:842,Z:896,y:g+88});pinned(1148,890,g+8,1.35,()=>note('stop',{x:1148,z:890,y:g+8}));
       // Long white house with a brown roof, set back from the road.
       hall(1020,1232,640,800,g+4,g+84,2,[['s',1194,48,62],['n',1100,52,62],['e',700,52,62]],{look:'plain',skin:'fbf8ee'});
       const brown=roof(1020,1232,640,800,g+84,.98,4,{cross:true,skin:'fbf8ee'});
@@ -810,7 +895,7 @@ const country=(()=>{
       for(const x of [1386,1466]){block(x-34,x+34,808,842,g+14,2,g-6);block(x-15,x+15,814,836,g+58,1,g);note('pump',{x,z:836,y:g+14});}
       block(1256,1268,858,884,g+130,1,g-12);block(1222,1302,862,882,g+256,1,g+112);note('pylon',{x:1262,z:882,y:g+184,w:76,h:140});
       car(1420,612,g+4,2,true);car(1332,587,g+4,1,false);car(720,1030,g+4,3,true);car(1120,1062,g+4,2,true);car(1228,1062,g+4,1,true);car(872,1450,south,2,false);
-      for(const [x,s] of [[256,1],[590,1],[888,1],[1214,1],[1530,1]])note('lamp',{x,z:898,y:g+10,s});
+      for(const [x,s] of [[256,1],[590,1],[888,1],[1214,1],[1530,1]])lamp(x,898,g+10,s);
       for(const [x,z,s] of [[310,896,.8],[366,897,.6],[406,897,1],[636,896,.9],[770,896,.7],[1190,850,.7]])bush(x,z,g+8,s);
       cone(720,900,g-6,g+104,24,5,7);
       // Across the road: pale house with a plaster frieze, yard with a grey hall, yellow house with a slate roof.
@@ -836,7 +921,7 @@ const country=(()=>{
       // Second bus stop and the steel railing above the brook.
       block(570,678,1144,1152,g+70,1,g-8);block(570,578,1114,1152,g+70,1,g-8);post(672,1118,g,g+78,1,6);post(574,1118,g,g+78,1,6);
       block(560,688,1106,1160,g+88,1,g+72,8);block(598,650,1126,1140,g+22,4,g+12);block(600,606,1126,1140,g+14,4,g-6);block(642,648,1126,1140,g+14,4,g-6);
-      note('shelter',{x:560,X:688,z:1106,Z:1160,y:g+88,flip:true});note('stop',{x:704,z:1110,y:g+8});
+      note('shelter',{x:560,X:688,z:1106,Z:1160,y:g+88,flip:true});pinned(704,1110,g+8,1.35,()=>note('stop',{x:704,z:1110,y:g+8}));
       for(const [x,X] of [[270,548],[724,884]]){block(x,X,1111,1117,g+17,1,g-8);note('fence',{pts:[[x,1114],[X,1114]],y:g+17,h:22,look:'tube'});}
       // Three bridges. The middle one carries the lane to the farms.
       sag(210,1108,g+4,210,1322,g+14,34,4,-22);sag(930,1108,g+4,930,1330,g+18,38,4,-8);sag(1364,1262,g+4,1364,1424,south,30,4,-12);
@@ -872,11 +957,12 @@ const country=(()=>{
 
   // The filling station from up close, with the fire station behind it and the tanks below.
   places.tankstelle={
+    grow:{base:1.72,up:1.25,high:640,x:[[170,424,1.9],[1432,1540,1.9]],z:[[440,522,2.4],[1184,1430,2.1]]},
     name:'Tankstelle Feistritztal', theme:'backyard', blurb:'Oben das große Flugdach, unten der Tankkeller. Dazwischen Rüsthaus und Waschstraße.',
     colors:'c3bba8 566068 f3e9cc c64f2c 8f5b34 6f9a44 4d97dd ffdcab d8c3a0 3f8590 ffe6b9 b9d2ee cb9a66',
-    haze:[1300,4300], sun:[.46,.6,.65],
+    haze:[2150,6900], sun:[.46,.6,.65],
     build(t){
-      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car}=kit(t),noise=makeNoise(2229);
+      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car,lamp}=kit(t),noise=makeNoise(2229);
       const g=158,pit=68,coast=shore(noise,46,1554,46,1554,140,20);
       const river=path([[-40,560,0,64],[250,470,0,66],[400,250,0,62],[470,-40,0,66]]);
       // Tank cellar with a ramp on either side and a long way out to the river.
@@ -924,7 +1010,7 @@ const country=(()=>{
       block(498,620,176,314,g+334,1,g+314);for(const y of [112,216])block(516,602,194,296,g+y,4,g+y-16);
       note('hose',{x:560,z:300,y:g+40,w:47});note('siren',{x:560,z:245,y:g+334,s:1.5});
       // Fire engine: cab, body and ladder.
-      block(738,822,330,470,g+62,3,g+14,6);block(738,822,470,520,g+76,3,g+14,8);block(770,790,320,515,g+90,2,g+78);note('engine',{x:780,z:330,Z:520,y:g,w:42});
+      pinned(780,425,g,1.4,()=>{block(738,822,330,470,g+62,3,g+14,6);block(738,822,470,520,g+76,3,g+14,8);block(770,790,320,515,g+90,2,g+78);note('engine',{x:780,z:330,Z:520,y:g,w:42});});
       // Car wash, open at both ends, with two rows of brushes.
       hall(1230,1420,570,900,g+3,g+124,2,[['s',1325,112,96],['n',1325,112,96],['w',800,60,76]],{look:'plain',t:20});
       block(1216,1434,556,914,g+142,1,g+120);note('sign',{text:'WASCHSTRASSE',x:1325,z:914,y:g+131,side:'s',w:170});
@@ -933,8 +1019,9 @@ const country=(()=>{
       road([[1455,930,g+3,22],[1455,700,g+142,22],[1420,680,g+142,22]],4);
       road([[1254,800,g+142,24],[1184,834,roofY,24],[1148,834,roofY,24]],4);
       // Tanker at the kerb. Its round back is the way up to the canopy for the brave.
+      pinned(686,1142,g,1.45,()=>{
       block(486,800,1118,1166,g+30,1,g+14);put([500,800,1106,1178],g+24,(u,v)=>g+62+34*sqrt(max(0,1-((v-1142)/37)**2)),2,(u,v)=>min(u-500,800-u,36-abs(v-1142)));
-      block(812,872,1108,1176,g+84,3,g+12,8);block(796,816,1130,1154,g+28,1,g+14);note('tanker',{x:500,X:872,z:1142,y:g,w:36});
+      block(812,872,1108,1176,g+84,3,g+12,8);block(796,816,1130,1154,g+28,1,g+14);note('tanker',{x:500,X:872,z:1142,y:g,w:36});});
       // Price board as a watchtower.
       block(1262,1290,1150,1184,g+190,1,g-20);block(1196,1356,1150,1184,g+330,1,g+120);note('pylon',{x:1276,z:1184,y:g+226,w:150,h:200});
       // Tanks in the cellar.
@@ -942,12 +1029,12 @@ const country=(()=>{
       block(190,390,602,618,g+84,4,g-20);note('sign',{text:'GUTE FAHRT',x:290,z:618,y:g+52,side:'s',w:150});
       sag(170,390,g+4,300,620,g+4,34,4,-26);sag(260,180,g+4,560,120,g+4,30,4,-30);
       // Stacks of tyres, parked cars and plants.
-      for(const [x,z,n] of [[1130,700,4],[1168,730,3],[1130,745,2],[400,760,4],[372,800,2]]){oval(x,z,24,24,g+17*n,1,g-6);note('tyres',{x,z,y:g,n});}
+      for(const [x,z,n] of [[1130,700,4],[1168,730,3],[1130,745,2],[400,760,4],[372,800,2]])pinned(x,z,g,1.3,()=>{oval(x,z,24,24,g+17*n,1,g-6);note('tyres',{x,z,y:g,n});});
       car(420,900,g+3,2,false);car(1130,463,g+3,1,true);car(1000,1330,g+5,3,true);car(330,1330,g+5,2,true);car(1325,1010,g+3,3,false);
       for(let i=0;i<9;i++)if(i!==8)bush(340+i*112,1194,g+5,1+.2*(i%3));
       for(const [x,z,s] of [[110,660,1],[90,1000,1],[1480,540,.9],[180,140,1.1],[90,300,1]])tree(x,z,top(x,z)+2,s,4,5);
       for(const [x,z,s] of [[1490,130,1],[1400,190,1.1],[1500,260,.95],[1420,340,1],[1310,110,.9],[1500,420,1]])fir(x,z,top(x,z),s,4,5);
-      for(const [x,z] of [[352,1180],[1230,960]])note('lamp',{x,z,y:g+5,s:1.25});
+      for(const [x,z] of [[352,1180],[1230,960]])lamp(x,z,g+5,1.25);
       for(const x of [560,650,950,1040])prop('barrel',x,978,21,45,g+40);
       for(const [x,z] of [[720,640],[1100,240],[880,300],[560,230],[1330,620]])prop('barrel',x,z,22,45,g+40);
       for(const [x,z] of [[880,660],[690,585],[1110,900],[230,900],[870,1070],[330,560]])prop('food',x,z,21,40,g+40);
@@ -975,10 +1062,10 @@ Object.assign(region,country);
 
   function stage(id,theme,rng,seed) {
     const props=[], bins=Array.from({length:256},()=>[]);
-    const width=1600, depth=1600, height=560, waterLevel=48;
+    const wide=CT.spread(id), width=wide?wide.W:1600, depth=wide?wide.D:1600, height=wide?wide.H:560, waterLevel=48;
     const bin=(x,z)=>CT.clamp(Math.floor(x/100),0,15)+16*CT.clamp(Math.floor(z/100),0,15);
     function layer(x,z,w,d,bottom,top,tone,edge,lean) {
-      const part={bottom,top,tone,edge,lean};
+      const part={bottom,top,tone,edge,lean,rigid:wide&&wide.pin()};
       for(let j=Math.floor((z-d-24)/100); j<=(z+d+24)/100; j++) {
         for(let i=Math.floor((x-w-24)/100); i<=(x+w+24)/100; i++) {
           if(i>=0&&i<16&&j>=0&&j<16) bins[i+j*16].push(part);
@@ -1006,11 +1093,13 @@ Object.assign(region,country);
     // Props sit at the highest solid surface at their anchor. The same
     // coordinates drive rendering, chain reactions and spawn exclusions.
     function prop(kind,x,z,r,h,highest=Infinity) {
+      if(wide){[x,,z]=wide.point([x,0,z]);highest=wide.Y.to(highest);}
       const col=column(x,z).filter(p=>p.edge>0&&p.top<=highest);
       if(!col.length) throw Error('Unsupported prop on '+id);
       props.push({x,y:Math.max(...col.map(p=>p.top)),z,r,h,kind});
     }
     function column(x,z) {
+      if(wide)return wide.column(bins[bin(wide.X.from(x),wide.Z.from(z))],x,z);
       const a=[];
       for(const b of bins[bin(x,z)]) {
         const edge=b.edge(x,z);
@@ -1031,6 +1120,7 @@ Object.assign(region,country);
     }
     field.column=column;
     function material(x,y,z) {
+      if(wide)return wide.material(bins[bin(wide.X.from(x),wide.Z.from(z))],x,y,z);
       let tone=0, best=-20;
       for(const p of bins[bin(x,z)]) {
         const edge=p.edge(x,z);

@@ -3,6 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
+// Only the stock is measured here. Double damage has its own test, see Mehrfachschaden.test.cjs.
+Object.assign(CT.boost, {double: 0, triple: 0});
 const DT = 1 / 60, FLOOR = 200;
 const W = CT.WEAPONS, KITS = CT.SCHEMES;
 

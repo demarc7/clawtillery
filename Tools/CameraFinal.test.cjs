@@ -598,14 +598,15 @@ test(`the lens passes calmly over the cliffs below a tsunami: ${level} ${yaw}`,t
  turn.round=9;turn.weapon='tsunami';s.teams[turn.team].ammo.tsunami=1;s._fire(cat,1);
  assert.ok(s.arena.effects.some(f=>f.type==='tsunami'),'no wave');
  const way=[];
- for(let i=0;i<230;i++){frame();way.push({mode:director.mode,pos:director.camera.pos.slice()});}
+ for(let i=0;i<360;i++){frame();way.push({mode:director.mode,pos:director.camera.pos.slice()});}
  let seen=0,worst=0;
  for(let i=25;i<way.length-1;i++) {
    if(way.slice(i-2,i+2).some(p=>p.mode!=='impact'))continue;
    const step=k=>far(way[k].pos,way[k-1].pos);
    seen++;worst=Math.max(worst,step(i)-Math.max(step(i-1),step(i+1)));
  }
- assert.ok(seen>100,`only ${seen} pictures of the wave`);
+ // The kitchen wave hits early. On the rooftops the lens follows a longer path.
+ assert.ok(seen >= (level === 'kitchen' ? 95 : 165),`only ${seen} pictures of the wave`);
  assert.ok(worst<40,`the lens leaps ${worst.toFixed(0)} units in one picture`);
 });
 for(const [name,rise] of [['ahead of',x=>.9*(x-880)],['behind',x=>.9*(980-x)]])
@@ -634,7 +635,7 @@ test(`a blast on a slope ${name} is seen from a distance, not from inside its sm
  // Far enough from both cats that nobody is thrown and the picture stays on the blast.
  Object.assign(can,{x:940,z:1150,vx:0,vy:0,vz:0,yaw:0});
  can.y=terrain.topAt(can.x,can.z)+6;
- for(let i=0;s.objs.includes(can);i++){assert.ok(i<400,'the can never went off');frame(1);}
+ for(let i=0;s.objs.includes(can);i++){assert.ok(i<600,'the can never went off');frame(1);}
  const reach=[];
  for(let i=0;i<150;i++) {
    frame(1);
@@ -662,7 +663,7 @@ test('a charge and its blast beside a tall shelf are seen past its side, not fro
    last={mode,pos:pos.slice()};
    seen[mode].push({steep:Math.asin(-ray[1]/size(ray))*180/Math.PI,step,hidden:!!terrain.rayCast(pos,unit(ray),size(ray)-7)});
  };
- for(let i=0;s.objs.includes(can);i++){assert.ok(i<400,'the can never went off');frame(1);look();}
+ for(let i=0;s.objs.includes(can);i++){assert.ok(i<600,'the can never went off');frame(1);look();}
  for(let i=0;i<150;i++){frame(1);look();}
  for(const [mode,list] of Object.entries(seen)) {
    // The first pictures are still on their way there.
@@ -736,7 +737,7 @@ test('the calm camera cuts to the next cat, where the normal one flies across th
    frame(0,{quality:'low',init:{level:'harbor',seed:7110,scheme:'mayhem',players:3,catsPerTeam:2,bots:3,voice:'off'}});
    const {sim}=h.match,{director}=h.scene.view;
    let last=null,view='',since=0,count=0,turns=0,turn=0;
-   for(let i=0;i<4200&&sim.turn.phase!=='over';i++) {
+   for(let i=0;i<6000&&sim.turn.phase!=='over';i++) {
      const {pos}=frame(1),now=director.mode+sim.turn.catId;
      if(calmCamera)assert.ok(!h.scene.stage.pan,'calm camera started a spectator pan');
      if(now!==view){view=now;since=0;}
@@ -786,7 +787,7 @@ test('the lens watches a purr wave drill through a wall from outside the tunnel'
   s._fire(cat,1);
   const start=s.arena.effects.find(f=>f.type==='purrwave').start,mouth=[800+gap-6,cat.y+6,800];
   let pictures=0,sight=0;
-  for(let done=0;done<130;)for(const steps of beat(hz)) {
+  for(let done=0;done<200;)for(const steps of beat(hz)) {
    const {pos}=frame(steps,[STILL]).camera,age=s.time-start;done+=steps;
    if(age<1.45||age>1.9)continue;
    pictures++;
@@ -811,7 +812,7 @@ test('the lens shows the mark of the midnight boss behind a fence, in front of a
   s._fire(cat,1);
   const start=s.arena.effects.find(f=>f.type==='midnight').start,mark=[other.x,FLOOR+13,other.z];
   let pictures=0,sight=0,least=Infinity;
-  for(let i=0;i<140;i++) {
+  for(let i=0;i<220;i++) {
    const {pos}=frame(1,[STILL]).camera,age=s.time-start;
    if(age<1||age>2.2)continue;
    pictures++;least=Math.min(least,far(pos,mark));

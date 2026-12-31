@@ -222,7 +222,7 @@ test('the same chain reaction gives the same events and positions', () => {
 // ------------------------------------------------------------ scatter shot
 /* Shells at a grid of points on and around a rival on open ground, at every range. Each one is really fired.
  * near: distance from the impact to the rival. */
-const RANGES = [60, 180, 300, 450];
+const RANGES = [60, 140, 200, 450]; // from 260 on it stays at its weakest
 let volleys;
 function shells() {
   if (volleys) return volleys;

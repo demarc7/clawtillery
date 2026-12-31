@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 
-const STEP = 94 / 60, MOUSE = .0047775, ORBIT = .004;
+const STEP = 63 / 60, MOUSE = .0047775, ORBIT = .004;
 const WAYS = [['W', 0], ['D', Math.PI / 2], ['S', Math.PI], ['A', -Math.PI / 2]];
 
 // ------------------------------------------------------------ helpers

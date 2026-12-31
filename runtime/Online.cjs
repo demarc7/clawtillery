@@ -28,7 +28,7 @@ const KEYS=new Set(['W','A','S','D','Q','E','T','C','B','U','H','R','F','Z','X',
   'LEFTMOUSEBUTTON','RIGHTMOUSEBUTTON']);
 const HELD=['left','right','up','down','precise','fwd','back','jumpHeld'];
 const ACTS=new Set(['jump','backflip','aim','select','target','fireDown','fireUp','cancelCharge','endRetreat',
-  'detonate','fuse','bounce']);
+  'detonate','fuse','bounce','skipShow']);
 const NUMBERS=['v','dyaw','dpitch','x','y','z'];
 
 // Ends the match with a message meant for the player.
@@ -115,6 +115,9 @@ function checksum(sim) {
     sim.rng.state(),sim.lootRng.state(),sim.rewardRng.state(),sim.dialogueRng.state()];
   // A prepared jet changes the meaning of the next movement, before it affects position or ammo.
   if(t.jetReady)data.push('jetReady');
+  if(t.boost)data.push('boost',t.boost);
+  // The utility of this turn decides what the next click may do.
+  if(t.gear)data.push('gear',t.gear);
   if(CT.Bill?.enabled(sim.cfg,sim.level.id))data.push(CT.Bill.snapshot(sim));
   return createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0,16);
 }
@@ -231,6 +234,7 @@ class Online {
       init:{...config,bots:0,voice:this.init.voice,mixVoices:this.init.mixVoices,
         onlyMyLanguage:this.init.onlyMyLanguage,tipsy:this.init.tipsy,familyOnly:this.init.familyOnly}},{count:0,events:[]});
     this.sensitivities=Array.isArray(sensitivities)?sensitivities:[];
+    bridge.seat=this.room.seat; // whose finds this screen may name
     if(this.room.status().host)bridge.match.record=input=>{
       this.ticks.push(tickInput(input));
       return tickInput(input);

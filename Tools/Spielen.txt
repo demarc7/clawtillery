@@ -86,6 +86,12 @@ Selten fällt eine Glückskatzen-Kiste, weiß mit Katzenohren und rosa Schein.
 In ihr steckt immer etwas Gutes. Mit „Seltene Kisten“ schaltest du sie aus,
 online entscheidet der Host.
 
+In Hilfskisten steckt manchmal Doppelschaden, sehr selten Dreifachschaden.
+Er wirkt sofort und nur in diesem Zug: Alles, was deine Katze anrichtet, zählt
+mehrfach, und Explosionen werden größer. Das gilt auch für eigene Treffer auf
+dein Team. Stürze zählen normal. Nach deinem Angriff bringt die Kiste ihren
+üblichen Inhalt.
+
 Die Zeche
 Wähle die Hafenkneipe und schalte „Die Zeche“ ein. Das geht in freien
 Partien vor Ort und als Host. Die Regel ist anfangs ausgeschaltet.
@@ -226,21 +232,40 @@ die Missionsauswahl. F6 oder ein neues Match über F2 beendet die Kampagne.
 -ClawMission=1 bis -ClawMission=32 startet eine Mission direkt.
 
 Steuerung
-WASD bewegt die Katze. Leertaste springt, zweimal kurz hintereinander
-macht einen Salto. Mit der Maus die Kamera drehen. Q zum Zielen halten,
+WASD bewegt die Katze. Leertaste springt nach vorn. Zweimal kurz
+hintereinander wird daraus ein hoher Rückwärtssalto, der sich kaum
+lenken lässt. Mit der Maus die Kamera drehen. Q zum Zielen halten,
 zusätzlich Umschalt für Feinkorrekturen. Linke Maustaste zum Laden halten
 und zum Schießen loslassen. Rücktaste bricht das Laden ab.
 Bei Haarballgranate und Minz-Streubombe stellen 1 bis 5 oder B den Zünder ein.
+Die Rasselkater-MP reißt den Lauf hoch und zur Seite. Zieh während der Salve
+mit der Maus dagegen. MP und Krallenschrot verlieren mit der Entfernung Kraft.
+Mit Krallenschrot, MP, Präzisionsgewehr und Eiskanone atmet die Katze beim
+Zielen. Der Schuss geht genau dorthin, wo das Fadenkreuz gerade steht. Nach dem
+Laufen schwankt es stärker, im Stehen wird es nach einer Sekunde ruhiger.
+Umschalt hält für zweieinhalb Sekunden den Atem an.
 H wechselt den Abprall zwischen flach, normal und hoch. Beides gilt für dein
 Team, bis du es wieder änderst. U rüstet eine frisch gefundene Waffe aus.
 Ohne Maus drehen Pfeil links und rechts oder Z und X die Katze, R und F
 heben und senken das Ziel. C stellt die Kamera wieder hinter die Katze.
 Die Minikarte unten rechts zeigt Gelände, Kisten und die Katzen in ihren
 Teamfarben. Der goldene Ring markiert die aktive Katze.
+Fallen nach einem Zug Kisten, zeigt die Kamera sie kurz. Die Zugzeit läuft
+dabei nicht. Leertaste, Enter oder Rücktaste überspringt das. Auf beiden
+Karten sind neue Kisten ein paar Sekunden hervorgehoben. Was in einer Kiste
+war, liest nur das Team, das sie einsammelt. In der Übersicht sind alle
+Kisten größer gezeichnet.
+Nach einem Angriff steht oben kurz, welche Waffe es war und wen sie wie
+viel gekostet hat. Lokal läuft das Geschehen dabei etwas langsamer.
+Der Tsunami reicht auf jeder Karte bis zu den tiefer stehenden Katzen.
 E zeigt die Übersicht. Bei Zielwaffen mit der Maus markieren und klicken.
 Tab oder die rechte Maustaste öffnet und schließt das Arsenal.
 Im neuen Zug zeigt „Bereit“ die einsetzbaren Waffen. F oder der Schalter
 oben öffnet „Alle“ mit den Gründen, warum einzelne Waffen gesperrt sind.
+Oben stehen die Waffen, die beiden Reihen „Utility“ unten sind Ausrüstung.
+Pro Zug gehen eine Utility und danach eine Waffe. Die Waffe beendet den Zug,
+die Utility nicht. Das Wollseil zählt samt Umhängen in der Luft als eine.
+In Rennen und im Training gibt es diese Grenze nicht.
 Pfeil hoch und runter wechselt die Gruppe, links und rechts die Waffe.
 Das Mausrad blättert durch alle Gruppen. Enter rüstet die markierte Waffe aus.
 Alternativ die Maus zum gewünschten Symbol bewegen und links klicken.
@@ -250,6 +275,16 @@ aktuell nicht verfügbar. Rechts stehen Beschreibung, Vorrat und Zündzeiten.
 Esc pausiert, F2 öffnet die Match-Einrichtung, F5 startet neu,
 F6 startet sofort ein Match auf einer zufälligen Karte,
 M schaltet die Musik aus und wieder an, Ende führt zurück ins Menü.
+
+Killcam
+Nach einem herausragenden Treffer läuft die Szene noch einmal in Zeitlupe,
+bevor die nächste Katze an der Reihe ist. Leertaste, Enter oder Linksklick
+überspringt sie, S speichert sie, X schaltet die Killcam ganz aus.
+Bei geöffnetem Arsenal (Tab) zeigt R die gespeicherten Szenen, und X schaltet
+die Killcam aus und wieder an. Pfeil links und rechts blättert, Leertaste
+führt zurück in die Partie. Die Dateien liegen im Spielordner unter
+Saved\Killcam, meist 10 bis 25 MB pro Szene. Nicht mehr gewünschte
+Szenen kannst du dort löschen. In Online-Partien gibt es keine Killcam.
 
 Zurück ins Menü und Spiel beenden mit Ende
 Im Match, in der Pause, nach Sieg oder Niederlage und in der Kampagne führt

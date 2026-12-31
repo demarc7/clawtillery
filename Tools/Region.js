@@ -2,11 +2,83 @@
 // then come sky, horizon, distance fog, water, key, upper bounce and lower bounce.
 // All load-bearing shapes go through stage's destructible field. The distant models
 // are deliberately outside the arena. Never use visual detail to decide footing.
+// The plans below are drawn on a board of 1600 by 1600. grow stretches them to the real field: open
+// ground, lanes and yards by a lot, houses less. Heights only grow above the ground floor, so the water
+// line, the drains and the spawn heights stay. Terrain and trim go through the same curve, therefore
+// they cannot drift apart. pinned() keeps the shape of trees, cars and machines.
+const pins=[];
+function pinned(x,z,y,s,draw){pins.push({x,z,y,s});try{return draw();}finally{pins.pop();}}
+CT.pinned=()=>pins[pins.length-1]||null;
+function curve(base,spans=[]){
+  const knots=[[0,0,base]];let at=0,sum=0;
+  const add=(to,rate)=>{if(to<=at)return;knots[knots.length-1][2]=rate;sum+=(to-at)*rate;at=to;knots.push([at,sum,base]);};
+  for(const [a,b,rate] of spans){add(a,base);add(b,rate);}
+  add(1600,base);
+  const find=(p,k)=>{let i=knots.length-2;while(i>0&&p<knots[i][k])i--;return knots[i];};
+  return {size:sum,to:p=>{const [a,b,r]=find(p,0);return b+(p-a)*r;},from:w=>{const [a,b,r]=find(w,1);return a+(w-b)/r;},rate:p=>find(p,0)[2]};
+}
+CT.spread=(cache=>id=>{
+  if(cache.has(id))return cache.get(id);
+  const g=Object.hasOwn(CT.region,id)&&CT.region[id].grow;
+  let out=null;
+  if(g){
+    const X=curve(g.base,g.x),Z=curve(g.base,g.z),floor=g.floor||172,H=g.high||560,W=Math.round(X.size/8)*8,D=Math.round(Z.size/8)*8;
+    const Y={to:y=>y>floor?floor+(y-floor)*g.up:y,from:y=>y>floor?floor+(y-floor)/g.up:y,rate:y=>y>floor?g.up:1};
+    const pin=(p=CT.pinned())=>p&&{...p,s:Math.min(p.s,g.base),X:X.to(p.x),Y:Y.to(p.y),Z:Z.to(p.z)};
+    const point=([x,y,z],r)=>r?[r.X+(x-r.x)*r.s,r.Y+(y-r.y)*r.s,r.Z+(z-r.z)*r.s]:[X.to(x),Y.to(y),Z.to(z)];
+    const value=(f,u,v)=>typeof f==='function'?f(u,v):f;
+    // The same list as column() in stage(), but in units of the stretched field.
+    function column(parts,x,z){
+      const u=X.from(x),v=Z.from(z),rx=X.rate(u),rz=Z.rate(v),list=[];
+      for(const b of parts){
+        const r=b.rigid,U=r?r.x+(x-r.X)/r.s:u,V=r?r.z+(z-r.Z)/r.s:v,p=r?r.s:rx,q=r?r.s:rz;
+        let edge=b.edge(U,V);
+        if(edge*Math.min(p,q)<-22)continue;
+        // Across a wall the distance grows with the rate of that axis. The gradient tells which one it is.
+        if(p===q)edge*=p;
+        else if(Math.abs(edge)<16){
+          const du=b.edge(U+.5,V)-b.edge(U-.5,V),dv=b.edge(U,V+.5)-b.edge(U,V-.5),k=Math.hypot(du,dv);
+          edge*=k>.05?k/Math.hypot(du/p,dv/q):Math.min(p,q);
+        }else edge*=Math.min(p,q);
+        if(edge<-22)continue;
+        const top=value(b.top,U,V),bottom=value(b.bottom,U,V),lift=h=>r?r.Y+(h-r.y)*r.s:Y.to(h);
+        let lean=1;
+        if(b.lean){const c=b.lean(U,V);lean=1/Math.hypot(1,Math.sqrt(Math.max(0,1/(c*c)-1))*(r?r.s:Y.rate(top))/Math.min(p,q));}
+        list.push({edge,top:lift(top),bottom:lift(bottom),tone:b.tone,lean});
+      }
+      return list;
+    }
+    function material(parts,x,y,z){
+      const u=X.from(x),v=Z.from(z),h=Y.from(y);
+      let tone=0,best=-20;
+      for(const b of parts){
+        const r=b.rigid,U=r?r.x+(x-r.X)/r.s:u,V=r?r.z+(z-r.Z)/r.s:v,H=r?r.y+(y-r.Y)/r.s:h,edge=b.edge(U,V);
+        if(edge<best)continue;
+        const score=Math.min(edge,value(b.top,U,V)-H,H-value(b.bottom,U,V));
+        if(score>=best){tone=b.tone;best=score;}
+      }
+      return tone;
+    }
+    // Trim is drawn on the plan. Nine numbers per corner: place, normal, colour.
+    function bend(v,from,end,r){
+      for(let i=from;i<end;i+=9){
+        const p=[v[i],v[i+1],v[i+2]],k=r?[1,1,1]:[X.rate(p[0]),Y.rate(p[1]),Z.rate(p[2])],q=point(p,r);
+        const n=[v[i+3]/k[0],v[i+4]/k[1],v[i+5]/k[2]],l=Math.hypot(...n)||1;
+        for(let j=0;j<3;j++){v[i+j]=q[j];v[i+3+j]=n[j]/l;}
+      }
+    }
+    // The scenery around the field grows with it and keeps its water line.
+    function backdrop(side,water){const k=Math.max(W,D)/1600;side.scale=[k,k,k];side.pos[1]=water*(1-k);}
+    out={W,D,H,X,Y,Z,pin,point,column,material,bend,backdrop};
+  }
+  cache.set(id,out);return out;
+})(new Map());
 const region = CT.region = {
   hirnsdorf: {
+    grow:{base:1.6,up:1.04},
     name:'Hirnsdorf', theme:'backyard', blurb:'Schweinehof mit Futtergasse, Trögen und zwei Heuböden.',
     colors:'87713f c39054 e4b755 a24631 79a34f 60392e 559cd6 fddf95 e5be86 699b84 ffe2a6 a2c1dc d38255',
-    haze:[1010,3920], sun:[-.51,.55,-.67],
+    haze:[1650,6250], sun:[-.51,.55,-.67],
     build({deck,oval,ramp,prop}){
       // A low cart track between two farrowing sheds. Ramps reach the hay lofts
       // from either end. The middle of each loft is open underneath.
@@ -42,9 +114,10 @@ const region = CT.region = {
     }
   },
   graz: {
+    grow:{base:1.7,up:1.04},
     name:'Graz', theme:'rooftops', blurb:'Vom Schlossberg über die Murinsel in die roten Dächer der Altstadt.',
     colors:'d2a375 ac4c36 58896d b3cec6 3a757c 804336 456899 ffac72 c69a8c 337981 ffc699 aeb0db d08464',
-    haze:[935,3920], sun:[.66,.44,-.58],
+    haze:[1550,6250], sun:[.66,.44,-.58],
     build({deck,oval,ramp,prop}){
       // Two banks at different elevations. The island is the low, exposed shortcut.
       oval(791,800,119,229,125,4);
@@ -91,9 +164,10 @@ const region = CT.region = {
     }
   },
   schloss: {
+    grow:{base:1.5,up:1.04},
     name:'Schloss', theme:'harbor', blurb:'Vier Bastionen, ein Wassergraben und ein umkämpfter Innenhof.',
     colors:'928789 e3bc8c 305c65 a53a4c c1924c 668c5c 443d78 ea9184 a87f94 376773 ffc594 8796cb b4644e',
-    haze:[1070,4310], sun:[-.45,.47,.76],
+    haze:[1750,6900], sun:[-.45,.47,.76],
     build({deck,oval,ramp,prop}){
       deck(800,800,296,296,139,1,0,89);
       oval(800,800,155,155,148,4);
@@ -133,9 +207,10 @@ const region = CT.region = {
     }
   },
   weedshop: {
+    grow:{base:1.45,up:1.04},
     name:'Weed Shop', theme:'kitchen', blurb:'Zwischen Neonregalen und Pflanzkübeln zur Kasse auf dem Tresen.',
     colors:'3e3852 b17149 d3a880 14746a 709341 d34f80 242142 854390 674874 2a696d ffc6a8 7ec4c2 c45b91',
-    haze:[810,3010], sun:[.45,.76,-.45],
+    haze:[1350,4800], sun:[.45,.76,-.45],
     build({deck,oval,ramp,prop}){
       // A shop counter with a break in the middle, surrounded by four planting benches.
       for(const s of [-1,1]){
@@ -172,15 +247,17 @@ const region = CT.region = {
     }
   },
   casa: {
+    grow:{base:1.5,up:1.3,high:640,x:[[60,334,1.7],[834,926,2.2],[1316,1560,1.7]],z:[[60,436,1.7],[940,1270,2]]},
     name:'Casa', theme:'backyard', blurb:'Vom Holzbalkon durch die Garagenbögen in den Obstgarten.',
     colors:'ffe3a1 c96943 ccb99f 909698 87ae55 3b713c 58a7df ffe5aa c1d7bc 4c9a98 ffe3ad b7d9ed ce9968',
-    haze:[1400,4500],sun:[.44,.74,.5],
+    haze:[2300,7200],sun:[.44,.74,.5],
     build:tools=>houseLot(tools,'casa')
   },
   hdorf: {
+    grow:{base:1.5,up:1.3,high:640,x:[[692,906,2],[1262,1340,2.4]],z:[[250,600,1.9],[1302,1500,1.9]]},
     name:'Hdorf', theme:'backyard', blurb:'Durch die Einfahrt zum Traktor, über das Solardach zurück.',
     colors:'ffe9b5 ca6341 d7c4a6 747b80 88a64f 467240 539bd2 ffd593 eac592 4c8982 ffd395 b8cfe9 d87d4b',
-    haze:[1240,4250],sun:[-.61,.59,.53],
+    haze:[2050,6800],sun:[-.61,.59,.53],
     build:tools=>houseLot(tools,'hdorf')
   }
 };
@@ -233,9 +310,11 @@ function houseLot({deck,oval,prop,layer,machine=()=>{}},id){
     // Street light, planter tubs and orchard.
     oval(840,1088,6,6,269,3,142);
     for(const [x,z] of [[257,470],[238,761],[332,1083],[590,336],[1090,351],[1350,1117]]){
-      oval(x,z,12,12,249,2,145);
-      oval(x,z,46,46,281,5,225);
-      oval(x,z,33,33,301,5,258);
+      pinned(x,z,158,1.4,()=>{
+        oval(x,z,12,12,249,2,145);
+        oval(x,z,46,46,281,5,225);
+        oval(x,z,33,33,301,5,258);
+      });
     }
     for(const [x,z] of [[622,967],[824,517],[436,383],[1179,1171],[1378,862],[191,1150],[892,352],[728,1126]])
       prop('vase',x,z,21,44);
@@ -277,7 +356,8 @@ function houseLot({deck,oval,prop,layer,machine=()=>{}},id){
     roof(1341,1496,266,851,245,.47);
     // Keep silhouettes and simulation together. Wheels use round side profiles,
     // the cab, hopper, and toolbar each have their own destructible cores.
-    function vehicle(type,x,z){
+    const vehicle=(type,x,z)=>pinned(x,z,158,1.4,()=>assemble(type,x,z));
+    function assemble(type,x,z){
       const tyre=(a,d,r,w)=>{
         const h=(u,v)=>Math.sqrt(Math.max(0,(r-2)**2-(v-d)**2));
         layer(a,d,w,r,(u,v)=>161+r-h(u,v),(u,v)=>161+r+h(u,v),3,

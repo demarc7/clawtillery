@@ -451,5 +451,133 @@
   {
     "find": "        this.focus=V.lerp(this.focus,target,alpha);\n        this.eye=V.lerp(this.eye,eye,alpha);\n      }\n      this.hand=",
     "replace": "        const from=orbit(pivot,this.eye), to=orbit(pivot,eye), left=wrapped(to.yaw-from.yaw)*alpha, most=7*dt;\n        if(!ui.myTurn && mode==='follow' && this.mode==='follow' && this.lastSubject===rig && from.reach<to.reach*1.4 && Math.abs(left)>most) {\n          // A bot turns right round in a single step to run away. The straight way to the other side leads\n          // past her ears and whips the view about. Go round her instead, at a speed the eye can follow.\n          const turn=Math.sign(left)*most, look=orbit(pivot,this.focus), ahead=orbit(pivot,target);\n          this.focus=along(pivot,aim(look.yaw+turn,lerp(look.pitch,ahead.pitch,alpha)),lerp(look.reach,ahead.reach,alpha));\n          this.eye=along(pivot,aim(from.yaw+turn,lerp(from.pitch,to.pitch,alpha)),lerp(from.reach,to.reach,alpha));\n        } else {\n          this.focus=V.lerp(this.focus,target,alpha);\n          this.eye=V.lerp(this.eye,eye,alpha);\n        }\n      }\n      this.hand="
+  },
+  {
+    "find": "  const LINGER=.6, NEXT_DOOR=240;",
+    "replace": "  const LINGER=.6, NEXT_DOOR=240, WATCH=1.15;"
+  },
+  {
+    "find": "      if(victim && !victim.grounded)\n        this.touchdown={id:victim.id,until:t+.24};\n      const landing=victim && this.mode==='knockback' && (!ui.myTurn || turn.phase==='settle') &&",
+    "replace": "      // Stay with the cat after the hit and after the landing. Whoever walks takes the lens back at once.\n      if(victim && (!victim.grounded || victim.hurtT<.1))\n        this.touchdown={id:victim.id,until:t+WATCH};\n      const landing=victim && (this.mode==='knockback' || victim.hurtT<WATCH) &&"
+  },
+  {
+    "find": "      this.impact={p,until:t+(storm ? .93 : .69),",
+    "replace": "      this.impact={p,born:t,until:t+(storm ? .93 : .86),"
+  },
+  {
+    "find": "this.shake(min(near?2.3:6,e.r*.056));",
+    "replace": "this.shake(min(near?3.4:9.5,e.r*.092));"
+  },
+  {
+    "find": "        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj');",
+    "replace": "        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj') &&\n        !(t<this.impact?.until && t-this.impact.born<victim.hurtT-.1); // a later blast goes first"
+  },
+  {
+    "find": "shot.id!=null || shot.until>=t+.65))return;",
+    "replace": "shot.id!=null || shot.until>=t+.82))return;"
+  },
+  {
+    "find": "          fx.boom(p,e.r,palette,e.weapon,near);",
+    "replace": "          fx.boom(p,e.r,palette,e.weapon,near);\n          if(e.boost)for(let i=0;i<1+e.boost;i++)\n            fx.glitter(V.add(p,[e.r*.6*cos(i*2.4),8+5*i,e.r*.6*sin(i*2.4)]),e.boost>2?[1,.16,.12]:[1,.5,.08]);\n         "
+  },
+  {
+    "find": "      this.root=root; this.rng=rng; this.parts=[]; this.free=[]; this.active=[]; this.spare=[];",
+    "replace": "      this.high=!!high; this.root=root; this.rng=rng; this.parts=[]; this.free=[]; this.active=[]; this.spare=[];"
+  },
+  {
+    "find": "        bang:new Builder().extrude([[-1.4,4],[-3,17],[3,17],[1.4,4]],2,white).sphere(2,white).build(),",
+    "replace": "        bang:new Builder().extrude([[-1.4,4],[-3,17],[3,17],[1.4,4]],2,white).sphere(2,white).build(),\n        pow:new Builder().extrude(Array.from({length:18},(_,i)=>{\n          const a=i*PI/9+.17,r=i%2?.46:i%4?.82:1;\n          return [r*cos(a),r*sin(a)];\n        }),.12,white).build(),"
+  },
+  {
+    "find": "    }\n    boom(p,r,palette,weapon,near=false) {",
+    "replace": "    }\n    // The moment of a hit, on the cat itself: a comic star, a snap ring and little stars, sized by the damage.\n    // eye: the lens. The star stands in front of the fur, or the cat would hide it.\n    smack(p,amount,eye) {\n      const rand=this.rng,power=clamp(amount/45,.2,1),way=V.sub(eye,p),far=V.len(way)||1;\n      const at=along(p,V.scale(way,1/far),min(16,far*.2)),size=(6+9*power)*clamp(far/260,.7,1.4);\n      const pow=this.shape('pow',at,[1,.5,.1],size*1.15,size*.3,.17+.13*power);\n      const flash=this.shape('star',along(at,way,1.5/far),white,size,size*.2,.15+.1*power);\n      for(const pop of [pow,flash])if(pop)pop.n.emissive=.9;\n      const ring=this.shape('ring',p,gold,5,20+26*power,.24+.1*power);\n      if(ring)ring.opacity=.7;\n      for(let i=0;i<(this.high?4+Math.round(7*power):3);i++){\n        const a=i*2.4+rand(),v=[cos(a)*(38+70*power*rand()),52+72*rand()*(.5+power),sin(a)*(38+70*power*rand())];\n        this.shape('star',p,i%3?gold:white,2+2.4*rand()*(.5+power),0,.5+.35*rand(),v,170);\n      }\n    }\n    // Flecks along the ground that start with the flash and burn out exactly at the reach of the blast.\n    wave(p,r,col) {\n      const count=(this.high?16:8)+Math.round(r*(this.high?.22:.1)),life=.24+.0017*r;\n      for(let i=0;i<count;i++){\n        const a=i*TAU/count,c=cos(a),s=sin(a);\n        this.dot([p[0]+c*r*.3,p[1]+3,p[2]+s*r*.3],col,1.6+r*.035,life,[c*r*.7/life,5,s*r*.7/life],0,false,r*.045,.72);\n      }\n    }\n    boom(p,r,palette,weapon,near=false) {"
+  },
+  {
+    "find": "      const rand=this.rng;\n      const tint=CT.blastColors?.[weapon]||[1,.15,.015],hot=V.lerp(tint,[1,.86,.54],.62);",
+    "replace": "      const rand=this.rng;\n      // Three classes: a crack, a proper bang, and a charge whose embers keep raining down.\n      const heft=r<30?0:r<60?1:2;\n      this.wave(p,r,palette.dust);\n      if(heft>1)for(let i=0;i<(this.high?22:7);i++){\n        const a=i*2.4,v=r*(.35+rand()*.9);\n        this.dot(p,i%3?gold:[1,.45,.12],1.5+rand()*1.8,1.1+rand()*.8,[cos(a)*v,110+rand()*r*1.5,sin(a)*v],165,true,-1);\n      }\n      const tint=CT.blastColors?.[weapon]||[1,.15,.015],hot=V.lerp(tint,[1,.86,.54],.62);"
+  },
+  {
+    "find": "        this.shape('chip',p,i%3?palette.debris:palette.dust,2+rand()*3,.7,.76+rand()*.43,",
+    "replace": "        this.shape('chip',p,i%3?palette.debris:palette.dust,(2+rand()*3)*(.7+.35*heft),.7,.76+rand()*.43+.2*heft,"
+  },
+  {
+    "find": "        if(kind==='bang'||kind==='star'||kind==='bubble') n.rot[1]=Math.atan2(eye[0]-n.pos[0],eye[2]-n.pos[2]);",
+    "replace": "        if(kind==='bang'||kind==='star'||kind==='pow'||kind==='bubble') n.rot[1]=Math.atan2(eye[0]-n.pos[0],eye[2]-n.pos[2]);"
+  },
+  {
+    "find": "      const scared=this.wasScared && age('panic')<2;\n      const hurt=!scared && !swimming && (c.hurtT<.33||dizzy<.98);\n      const aiming=active && this.view.aiming;",
+    "replace": "      const scared=this.wasScared && age('panic')<2;\n      const aiming=active && this.view.aiming;"
+  },
+  {
+    "find": "      const blast=air && !scared && c.hurtT<2.5 && age('jump')>c.hurtT;",
+    "replace": "      const blast=air && !scared && c.hurtT<2.5 && age('jump')>c.hurtT;\n      // After the flight: flat on the belly first, then back on the paws with a shake of the head.\n      const lying=c.grounded && !swimming && !aiming ? (this.splat||0)*(1-smooth(.3,.58,age('splat'))) : 0;\n      // Under a stomp the cat stays as flat as a coaster for a moment and pops back into shape.\n      const flat=age('flat'), pressed=flat<1 && !aiming ? 1-smooth(.42,.56,flat) : 0;\n      const plop=flat<1 && !aiming ? .24*sin(30*max(0,flat-.5))*exp(-9*max(0,flat-.5)) : 0;\n      const fried=c.alive && !aiming ? 1-smooth(.75,1.15,age('fry')) : 0;\n      const singed=c.grounded && !aiming ? 1-smooth(.24,.6,age('burn')) : 0;\n      const hurt=!scared && !swimming && (c.hurtT<.33||dizzy<.98||blast&&c.hurtT<1.6||lying>.1);"
+  },
+  {
+    "find": "        +beats.stretch;",
+    "replace": "        +beats.stretch-.44*lying-.74*pressed+plop;"
+  },
+  {
+    "find": "      this.pivot.pos[2]=sway*.86+wave*2.15;",
+    "replace": "      this.pivot.pos[2]=sway*.86+wave*2.15;\n      if(singed>0)this.pivot.pos[1]+=6.5*singed*abs(sin(t*19));"
+  },
+  {
+    "find": "      this.pivot.rot[0]=lerp(this.pivot.rot[0],rag.roll,rag.weight);",
+    "replace": "      this.pivot.rot[0]=lerp(this.pivot.rot[0],rag.roll,rag.weight);\n      // Dazed: the legs hold again, the head does not yet. A shock makes the whole cat buzz.\n      const daze=c.grounded && !aiming && !walk && !winning ? (1-smooth(.55,1.38,dizzy))*(1-lying) : 0;\n      this.pivot.rot[0]+=.17*daze*sin(t*7.3)+.13*fried*twitch+.16*singed*sin(t*19);\n      this.pivot.rot[2]+=.09*daze*cos(t*5.9);"
+  },
+  {
+    "find": "      visible(n.furPuff,scared||hurt||alarm>.71||beats.puff); visible(n.tear,scared||swimming||(c.hp<=25&&idle));",
+    "replace": "      visible(n.furPuff,scared||hurt||fried>.05||alarm>.71||beats.puff); visible(n.tear,scared||swimming||(c.hp<=25&&idle));"
+  },
+  {
+    "find": "        }\n        if(winning) {",
+    "replace": "        }\n        if(lying>0){\n          f.rot[2]+=1.05*lying;b.rot[2]-=1.05*lying;\n          f.rot[0]-=s*.72*lying;b.rot[0]-=s*.72*lying;\n        }\n        if(fried>0){\n          f.rot[0]=lerp(f.rot[0],-s*.95,fried);b.rot[0]=lerp(b.rot[0],-s*.8,fried);\n          f.rot[2]=lerp(f.rot[2],.6+.25*twitch,fried);b.rot[2]=lerp(b.rot[2],-.6-.25*twitch,fried);\n        }\n        if(winning) {"
+  },
+  {
+    "find": "      const fluff=scared?1:beats.puff?.8:0;",
+    "replace": "      const fluff=max(scared?1:beats.puff?.8:0,fried);"
+  },
+  {
+    "find": "      }\n      if(swimming && t>=(this.nextBubble||0)) {",
+    "replace": "      }\n      // A cat that flies fast draws a dusty line behind it, one that was in the fire smokes for a while.\n      if(blast && this.pivot.visible && t>=(this.nextTrail||0) && Math.hypot(c.vx,c.vy,c.vz)>215){\n        this.nextTrail=t+(fx.high?.042:.12);\n        fx.dot(this.p.slice(),this.view.theme.particles.dust,4.2,.46,[c.vx*.1,c.vy*.1+6,c.vz*.1],0,false,4,.5);\n      }\n      if(age('smoke')<1.9 && this.pivot.visible && !swimming && !aiming && t>=(this.nextSmoke||0)){\n        this.nextSmoke=t+(fx.high?.1:.3);\n        fx.dot([this.p[0]+4*sin(t*31),this.p[1]+9,this.p[2]+4*cos(t*23)],[.2,.18,.2],2.2,.8,[5*sin(t*13),27,5*cos(t*17)],0,false,4.5,.5*(1-age('smoke')/1.9));\n      }\n      if(swimming && t>=(this.nextBubble||0)) {"
+  },
+  {
+    "find": "    }\n    event(e,dropBudget) {",
+    "replace": "    }\n    // What hit the cat: the weapon of a blast in the same frame, the weapon on turn, or null for a fall.\n    culprit(e,p) {\n      const b=this.lastBlast;\n      if(b && b.t===this.clock && V.len(V.sub(p,b.p))<b.r+42)return {weapon:b.weapon,blast:true};\n      if(e.sourceId==null)return {weapon:null};\n      const {catId,weapon}=this.state.turn;\n      return {weapon:e.sourceId===catId?weapon:undefined};\n    }\n    event(e,dropBudget) {"
+  },
+  {
+    "find": "            fx.spray(V.add(rig.p,[0,-9,0]),palette.dust,e.hard?24:5,27,3,60,false,.4);",
+    "replace": "            fx.spray(V.add(rig.p,[0,-9,0]),palette.dust,e.hard?24:5,27,3,60,false,.4);\n            // The end of a knockback, once per hit. The stars circle where they can be seen: after the fall.\n            const flown=time(t,rig.timers.dmg);\n            if(flown>.2 && flown<3 && rig.splatOf!==rig.timers.dmg){\n              rig.splatOf=rig.timers.dmg;rig.timers.splat=t;\n              rig.splat=clamp((rig.pain||0)/38,.3,1);\n              if(rig.pain>=20)rig.timers.big=t;\n              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*rig.splat,palette.dust);\n            }"
+  },
+  {
+    "find": "          if(rig && e.amount>=32) rig.timers.big=t;\n          if(rig && e.amount>0)rig.soot=min(1,rig.soot+e.amount*.022);\n          for(let i=0;i<11;i++) fx.shape('tuft',p,i%3?white:(rig?.color||gold),1.7,.1,.76,",
+    "replace": "          if(rig && e.amount>0){\n            const {weapon,blast}=this.culprit(e,p),hot=blast||weapon==='flamethrower'||weapon==='sunbeam'||weapon==='thunder';\n            // Several blows in a row count as one, or a combo would never make anybody dizzy.\n            rig.pain=(t-(rig.painAt??-9)<1.6?rig.pain:0)+e.amount;rig.painAt=t;\n            if(rig.pain>=32)rig.timers.big=t;\n            if(hot){rig.soot=min(1,rig.soot+e.amount*.022);if(e.amount>=8)rig.timers.smoke=t;}\n            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight'))rig.timers.flat=t;\n            if(weapon==='thunder'||weapon==='blowDryer')rig.timers.fry=t;\n            if(weapon==='flamethrower')rig.timers.burn=t;\n            if(weapon==='tsunami')rig.wet=1;\n            // The jet hurts five times within a second, its hop says enough.\n            if(e.amount>=8 && weapon!==null && weapon!=='flamethrower')fx.smack(V.add(p,[0,-10,0]),e.amount,this.camera.pos);\n          }\n          for(let i=0;i<clamp(Math.round(4+e.amount*.24)||0,4,this.quality==='low'?9:15);i++) fx.shape('tuft',p,i%3?white:(rig?.color||gold),1.7,.1,.76,"
+  },
+  {
+    "find": "        case 'boom':",
+    "replace": "        case 'boom':\n          this.lastBlast={p,r:e.r,t,weapon:e.weapon};"
+  },
+  {
+    "find": "        case 'bounce': fx.spray(p,palette.debris,11,45,2.4,116); break;",
+    "replace": "        case 'bounce':\n          fx.spray(p,palette.debris,e.big?26:11,e.big?88:45,2.4,116);\n          if(e.big)this.shake(4.5);\n          break;"
+  },
+  {
+    "find": "              rig.splat=clamp((rig.pain||0)/38,.3,1);",
+    "replace": "              // The stomper itself hides the first squeeze, so the cat lands as a pancake once more.\n              // The pancake replaces the belly landing. Both together would squeeze it out of sight.\n              rig.splat=rig.pancake?0:clamp((rig.pain||0)/38,.3,1);\n              if(rig.pancake)rig.timers.flat=t;\n              rig.pancake=false;"
+  },
+  {
+    "find": "              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*rig.splat,palette.dust);",
+    "replace": "              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*(rig.splat||1),palette.dust);"
+  },
+  {
+    "find": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight'))rig.timers.flat=t;",
+    "replace": "            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight')){rig.timers.flat=t;rig.pancake=true;}\n            if(weapon==='ufo')rig.timers.flat=t;"
+  },
+  {
+    "find": "      const curl=flipping ? smooth(.08,.31,jump)*(1-smooth(.55,.84,jump)) : 0;",
+    "replace": "      const curl=flipping ? smooth(.1,.4,jump)*(1-smooth(.86,1.2,jump)) : 0;"
+  },
+  {
+    "find": "      if(flipping)this.flipAngle=TAU*smooth(.055,.88,jump);",
+    "replace": "      if(flipping)this.flipAngle=TAU*smooth(.07,1.24,jump);"
   }
 ]

@@ -278,7 +278,11 @@ test('two barrels gone while aiming: both shells go to the rival in the open, no
   assert.ok(hasty.own[0].hp < 100, 'the old plan would have hit the friend');
 });
 
-test('an unsteady hand spares the friend beside the lane, but never aims better for it', () => {
+test('an unsteady hand spares the friend beside the lane, but never aims better for it', t => {
+  // Only the hand of the bot is measured here, not the breath of the cat.
+  const {calm, wild} = CT.sway;
+  Object.assign(CT.sway, {calm: 0, wild: 0});
+  t.after(() => Object.assign(CT.sway, {calm, wild}));
   const ROLL = .97, place = {at: [400, 800], foes: [[600, 800]], mate: [550, 815.5]};
   const st = duel(1, place), {own: [mate], rivals: [rival]} = st;
   let first;

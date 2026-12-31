@@ -147,18 +147,22 @@ const country=(()=>{
       box(-49,49,22,[30,8]);box(-32,24,18,[48,24]);
       note('car',{x,z,y,along,tone});
     }
-    return {...t,note,put,block,mass,road,sag,ball,cone,tree,fir,hall,roof,post,bush,car};
+    const still=(f,k)=>(x,z,y,...a)=>pinned(x,z,y,k,()=>f(x,z,y,...a));
+    const lamp=(x,z,y,s)=>pinned(x,z,y,1.25,()=>note('lamp',{x,z,y,s}));
+    return {...t,note,lamp,put,block,mass,road,sag,ball,cone,tree:still(tree,1.45),fir:still(fir,1.4),hall,roof,post,bush:still(bush,1.3),car:still(car,1.25)};
   }
 
   const places={};
   // Main road 54 through Hirnsdorf, house by house as it stands along the street, drawn by hand:
   // villa, yellow house, garden gate, barn with brick lattices, hay barn, bus stop, brown roof, fire station, filling station.
   places.b54={
+    // Lanes, street, brook and orchard are wide, the houses keep their proportions.
+    grow:{base:1.67,up:1.4,high:640,x:[[234,268,3],[520,602,2],[808,896,2.1],[902,1006,2]],z:[[46,200,1.6],[352,402,3],[886,1116,2.3],[1274,1408,2]]},
     name:'B54 Hirnsdorf', theme:'backyard', blurb:'Die ganze Ortsdurchfahrt: Villa, Stadel und Tankstelle auf der einen Seite, Bach und Bauernhöfe auf der anderen.',
     colors:'86a94c 656b70 f2dfae c4532d 8a5832 4c7a35 4f9be0 ffe3b0 dcc79c 4f8c80 ffe9bd bcd6f2 cf9560',
-    haze:[1300,4300], sun:[-.52,.6,.6],
+    haze:[2200,6900], sun:[-.52,.6,.6],
     build(t){
-      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car}=kit(t),noise=makeNoise(54);
+      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car,lamp}=kit(t),noise=makeNoise(54);
       const g=160,low=84,south=g+26;
       // The brook follows the road, then turns away behind the pale house.
       const ditch=path([[-40,1222,0,64],[500,1227,0,67],[900,1224,0,66],[1010,1268,0,60],[1130,1345,0,56],[1640,1350,0,56]]);
@@ -259,8 +263,9 @@ const country=(()=>{
       hall(916,1020,390,500,g,g+66,2,[['s',968,50,56],['n',968,50,56]],{look:'plain',t:17,skin:'efe9dc'});
       roof(916,1020,390,500,g+66,.85,3,{gable:4,over:12});note('gablewood',{x:968,z:500,y:g+72,w:44,h:38,side:'s',warm:true});
       for(const z of [418,470])note('pane',{x:916,z,y:g+40,side:'w',look:'plain',w:20,h:18});
+      pinned(1028,578,g,1.4,()=>{
       block(1006,1050,560,596,g+30,3,g+6);block(1026,1046,564,592,g+56,3,g+20);block(1050,1072,560,596,g+20,1,g+4);
-      note('loader',{x:1028,z:578,y:g});
+      note('loader',{x:1028,z:578,y:g});});
       // Front garden with a low wall, picket fence, notice board and two fruit trees.
       block(900,1004,874,884,g+16,1,g-10);block(900,910,780,884,g+16,1,g-10);
       note('fence',{pts:[[902,784],[902,880],[1002,880]],y:g+16,h:30,look:'picket'});
@@ -269,7 +274,7 @@ const country=(()=>{
       // Bus stop.
       block(1018,1126,850,858,g+70,1,g-8);block(1018,1026,850,888,g+70,1,g-8);post(1120,884,g,g+78,1,6);post(1022,884,g,g+78,1,6);
       block(1008,1136,842,896,g+88,1,g+72,8);block(1046,1098,862,876,g+22,4,g+12);block(1048,1054,862,876,g+14,4,g-6);block(1090,1096,862,876,g+14,4,g-6);
-      note('shelter',{x:1008,X:1136,z:842,Z:896,y:g+88});note('stop',{x:1148,z:890,y:g+8});
+      note('shelter',{x:1008,X:1136,z:842,Z:896,y:g+88});pinned(1148,890,g+8,1.35,()=>note('stop',{x:1148,z:890,y:g+8}));
       // Long white house with a brown roof, set back from the road.
       hall(1020,1232,640,800,g+4,g+84,2,[['s',1194,48,62],['n',1100,52,62],['e',700,52,62]],{look:'plain',skin:'fbf8ee'});
       const brown=roof(1020,1232,640,800,g+84,.98,4,{cross:true,skin:'fbf8ee'});
@@ -308,7 +313,7 @@ const country=(()=>{
       for(const x of [1386,1466]){block(x-34,x+34,808,842,g+14,2,g-6);block(x-15,x+15,814,836,g+58,1,g);note('pump',{x,z:836,y:g+14});}
       block(1256,1268,858,884,g+130,1,g-12);block(1222,1302,862,882,g+256,1,g+112);note('pylon',{x:1262,z:882,y:g+184,w:76,h:140});
       car(1420,612,g+4,2,true);car(1332,587,g+4,1,false);car(720,1030,g+4,3,true);car(1120,1062,g+4,2,true);car(1228,1062,g+4,1,true);car(872,1450,south,2,false);
-      for(const [x,s] of [[256,1],[590,1],[888,1],[1214,1],[1530,1]])note('lamp',{x,z:898,y:g+10,s});
+      for(const [x,s] of [[256,1],[590,1],[888,1],[1214,1],[1530,1]])lamp(x,898,g+10,s);
       for(const [x,z,s] of [[310,896,.8],[366,897,.6],[406,897,1],[636,896,.9],[770,896,.7],[1190,850,.7]])bush(x,z,g+8,s);
       cone(720,900,g-6,g+104,24,5,7);
       // Across the road: pale house with a plaster frieze, yard with a grey hall, yellow house with a slate roof.
@@ -334,7 +339,7 @@ const country=(()=>{
       // Second bus stop and the steel railing above the brook.
       block(570,678,1144,1152,g+70,1,g-8);block(570,578,1114,1152,g+70,1,g-8);post(672,1118,g,g+78,1,6);post(574,1118,g,g+78,1,6);
       block(560,688,1106,1160,g+88,1,g+72,8);block(598,650,1126,1140,g+22,4,g+12);block(600,606,1126,1140,g+14,4,g-6);block(642,648,1126,1140,g+14,4,g-6);
-      note('shelter',{x:560,X:688,z:1106,Z:1160,y:g+88,flip:true});note('stop',{x:704,z:1110,y:g+8});
+      note('shelter',{x:560,X:688,z:1106,Z:1160,y:g+88,flip:true});pinned(704,1110,g+8,1.35,()=>note('stop',{x:704,z:1110,y:g+8}));
       for(const [x,X] of [[270,548],[724,884]]){block(x,X,1111,1117,g+17,1,g-8);note('fence',{pts:[[x,1114],[X,1114]],y:g+17,h:22,look:'tube'});}
       // Three bridges. The middle one carries the lane to the farms.
       sag(210,1108,g+4,210,1322,g+14,34,4,-22);sag(930,1108,g+4,930,1330,g+18,38,4,-8);sag(1364,1262,g+4,1364,1424,south,30,4,-12);
@@ -370,11 +375,12 @@ const country=(()=>{
 
   // The filling station from up close, with the fire station behind it and the tanks below.
   places.tankstelle={
+    grow:{base:1.72,up:1.25,high:640,x:[[170,424,1.9],[1432,1540,1.9]],z:[[440,522,2.4],[1184,1430,2.1]]},
     name:'Tankstelle Feistritztal', theme:'backyard', blurb:'Oben das große Flugdach, unten der Tankkeller. Dazwischen Rüsthaus und Waschstraße.',
     colors:'c3bba8 566068 f3e9cc c64f2c 8f5b34 6f9a44 4d97dd ffdcab d8c3a0 3f8590 ffe6b9 b9d2ee cb9a66',
-    haze:[1300,4300], sun:[.46,.6,.65],
+    haze:[2150,6900], sun:[.46,.6,.65],
     build(t){
-      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car}=kit(t),noise=makeNoise(2229);
+      const {mass,road,sag,block,hall,roof,tree,fir,cone,post,oval,put,note,prop,bush,car,lamp}=kit(t),noise=makeNoise(2229);
       const g=158,pit=68,coast=shore(noise,46,1554,46,1554,140,20);
       const river=path([[-40,560,0,64],[250,470,0,66],[400,250,0,62],[470,-40,0,66]]);
       // Tank cellar with a ramp on either side and a long way out to the river.
@@ -422,7 +428,7 @@ const country=(()=>{
       block(498,620,176,314,g+334,1,g+314);for(const y of [112,216])block(516,602,194,296,g+y,4,g+y-16);
       note('hose',{x:560,z:300,y:g+40,w:47});note('siren',{x:560,z:245,y:g+334,s:1.5});
       // Fire engine: cab, body and ladder.
-      block(738,822,330,470,g+62,3,g+14,6);block(738,822,470,520,g+76,3,g+14,8);block(770,790,320,515,g+90,2,g+78);note('engine',{x:780,z:330,Z:520,y:g,w:42});
+      pinned(780,425,g,1.4,()=>{block(738,822,330,470,g+62,3,g+14,6);block(738,822,470,520,g+76,3,g+14,8);block(770,790,320,515,g+90,2,g+78);note('engine',{x:780,z:330,Z:520,y:g,w:42});});
       // Car wash, open at both ends, with two rows of brushes.
       hall(1230,1420,570,900,g+3,g+124,2,[['s',1325,112,96],['n',1325,112,96],['w',800,60,76]],{look:'plain',t:20});
       block(1216,1434,556,914,g+142,1,g+120);note('sign',{text:'WASCHSTRASSE',x:1325,z:914,y:g+131,side:'s',w:170});
@@ -431,8 +437,9 @@ const country=(()=>{
       road([[1455,930,g+3,22],[1455,700,g+142,22],[1420,680,g+142,22]],4);
       road([[1254,800,g+142,24],[1184,834,roofY,24],[1148,834,roofY,24]],4);
       // Tanker at the kerb. Its round back is the way up to the canopy for the brave.
+      pinned(686,1142,g,1.45,()=>{
       block(486,800,1118,1166,g+30,1,g+14);put([500,800,1106,1178],g+24,(u,v)=>g+62+34*sqrt(max(0,1-((v-1142)/37)**2)),2,(u,v)=>min(u-500,800-u,36-abs(v-1142)));
-      block(812,872,1108,1176,g+84,3,g+12,8);block(796,816,1130,1154,g+28,1,g+14);note('tanker',{x:500,X:872,z:1142,y:g,w:36});
+      block(812,872,1108,1176,g+84,3,g+12,8);block(796,816,1130,1154,g+28,1,g+14);note('tanker',{x:500,X:872,z:1142,y:g,w:36});});
       // Price board as a watchtower.
       block(1262,1290,1150,1184,g+190,1,g-20);block(1196,1356,1150,1184,g+330,1,g+120);note('pylon',{x:1276,z:1184,y:g+226,w:150,h:200});
       // Tanks in the cellar.
@@ -440,12 +447,12 @@ const country=(()=>{
       block(190,390,602,618,g+84,4,g-20);note('sign',{text:'GUTE FAHRT',x:290,z:618,y:g+52,side:'s',w:150});
       sag(170,390,g+4,300,620,g+4,34,4,-26);sag(260,180,g+4,560,120,g+4,30,4,-30);
       // Stacks of tyres, parked cars and plants.
-      for(const [x,z,n] of [[1130,700,4],[1168,730,3],[1130,745,2],[400,760,4],[372,800,2]]){oval(x,z,24,24,g+17*n,1,g-6);note('tyres',{x,z,y:g,n});}
+      for(const [x,z,n] of [[1130,700,4],[1168,730,3],[1130,745,2],[400,760,4],[372,800,2]])pinned(x,z,g,1.3,()=>{oval(x,z,24,24,g+17*n,1,g-6);note('tyres',{x,z,y:g,n});});
       car(420,900,g+3,2,false);car(1130,463,g+3,1,true);car(1000,1330,g+5,3,true);car(330,1330,g+5,2,true);car(1325,1010,g+3,3,false);
       for(let i=0;i<9;i++)if(i!==8)bush(340+i*112,1194,g+5,1+.2*(i%3));
       for(const [x,z,s] of [[110,660,1],[90,1000,1],[1480,540,.9],[180,140,1.1],[90,300,1]])tree(x,z,top(x,z)+2,s,4,5);
       for(const [x,z,s] of [[1490,130,1],[1400,190,1.1],[1500,260,.95],[1420,340,1],[1310,110,.9],[1500,420,1]])fir(x,z,top(x,z),s,4,5);
-      for(const [x,z] of [[352,1180],[1230,960]])note('lamp',{x,z,y:g+5,s:1.25});
+      for(const [x,z] of [[352,1180],[1230,960]])lamp(x,z,g+5,1.25);
       for(const x of [560,650,950,1040])prop('barrel',x,978,21,45,g+40);
       for(const [x,z] of [[720,640],[1100,240],[880,300],[560,230],[1330,620]])prop('barrel',x,z,22,45,g+40);
       for(const [x,z] of [[880,660],[690,585],[1110,900],[230,900],[870,1070],[330,560]])prop('food',x,z,21,40,g+40);

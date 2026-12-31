@@ -643,6 +643,7 @@
     for(let i=0;i<4;i++){
       const side=new Node('elevation '+i),b=new Builder(),l=new Builder();
       side.pos=origins[i];side.rot[1]=i*PI/2;root.add(side);
+      CT.spread(id)?.backdrop(side,L.waterLevel);
       sets[id]({b,l,m:atelier(b),g:atelier(l),h:L.waterLevel,i,moon:moon===i});
       const w=side.worldMatrix();
       // Same names, glow and static bounds as the two Ultra batches per side.

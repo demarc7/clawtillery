@@ -30,7 +30,7 @@ function bursts(frame) {
 function stage(t, level, inputs, spots, size = {width: 1280, height: 720}) {
   const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'claw-trajectory-'));
   t.after(() => fs.rmSync(cache, {recursive: true, force: true, maxRetries: 3}));
-  const host = new Host(cache), draw = request => host.frame({steps: 1, inputs: [], ...size, ...request});
+  const host = new Host(cache), draw = request => host.frame({steps: 1, inputs: [], calmCamera: true, ...size, ...request});
   draw({steps: 0, quality: 'low', init: {level, seed: 476, players: 2, catsPerTeam: 3, bots: 0, voice: 'off',
     crateRate: 0, suddenDeath: 999}});
   const s = host.match.sim;

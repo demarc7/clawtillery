@@ -137,6 +137,7 @@ const WHY = [
 // The coach of mission 1, see coach() in Host.cjs.
 const HINTS = new Map([
   ["Zeit abgelaufen!","Time's up!"],
+  ["Nur eine Utility pro Zug.","Only one utility per turn."],
   ["Nur eine Minzwolke pro Zug.","Only one mint cloud per turn."],
   ["Nur ein Platztausch pro Zug.","Only one swap per turn."],
   ["Der Mitternachtskater ist schon wach.","The Midnight Tom is already awake."],

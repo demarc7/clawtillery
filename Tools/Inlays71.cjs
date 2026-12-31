@@ -7,6 +7,9 @@
 // object of the venue, nothing points anywhere, nothing rings a spot like a target, and no
 // large area uses the saturated red, blue, green or yellow of the four teams.
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
+// The village maps have a larger field. Their texture covers this many times the ground, as Span in ClawStage.cpp.
+const spans={hirnsdorf:1.6,graz:1.7,schloss:1.5,weedshop:1.45,casa:1.65,hdorf:1.65,b54:1.8,tankstelle:1.8};
+require('../runtime/Match.cjs');
 const N=2048, {sin,cos,abs,min,max,sqrt,PI,floor,round,atan2,pow}=Math;
 const names=["tavern","winter","pirates","backyard","market","orbit","harbor","lounge","kitchen","bath","rooftops","aquarium","abbey","hirnsdorf","graz","schloss","weedshop","casa","hdorf","b54","tankstelle"];
 const clamp=x=>min(1,max(0,x)),mix=(x,y,k)=>x+(y-x)*k;
@@ -580,17 +583,18 @@ function draw(name){
      beach(x,y,.052,.135);
    }
  }};
- const paint=maps[name];
+ const paint=maps[name],wide=globalThis.CT.spread(name),SPAN=spans[name];
  if(!paint)throw Error(name);
  for(let y=0;y<N;y++){
    let at=y*(N*4+1)+1;
    for(let x=0;x<N;x++){
-     const px=x+.5,py=y+.5;
+     // The marks are drawn on the board of the plan, like the houses that stand on them.
+     const px=wide?wide.X.from((x+.5)*SPAN):x+.5,py=wide?wide.Z.from((y+.5)*SPAN):y+.5;
      dust=hash(x,y);worn=.48+.51*noise(.115*x,.15*y);
      const mist=noise(x*.011,y*.011),patina=noise(x*.064,y*.069);
      const f=.40*(.77+.22*mist+.18*patina+.06*dust);
      r=g=b=f;a=0;tone=f/.40;
-     if(x<=1740&&y<=1740)paint(px,py,px-800,py-800);
+     if(px<=1741&&py<=1741)paint(px,py,px-800,py-800);
      raw[at++]=gamma(r);raw[at++]=gamma(g);raw[at++]=gamma(b);raw[at++]=8+Math.round(247*clamp(a));
    }
  }
@@ -633,4 +637,4 @@ function screens(){
 if(require.main===module)for(const id of process.argv.length>2?process.argv.slice(2):[...names,'screens']){
  if(id==='screens')screens();else if(names.includes(id))draw(id);else throw new RangeError(id);
 }
-module.exports={names,draw,screens};
+module.exports={spans,names,draw,screens};

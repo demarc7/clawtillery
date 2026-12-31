@@ -23,7 +23,8 @@ function dig(t,{level,seed,yaw,pitch}) {
   sim._digsOn=()=>true;
   const from=[cat.x,cat.y,cat.z];
   match.input({key:'LeftMouseButton',down:true});frame(2);match.input({key:'LeftMouseButton',down:false});
-  assert.notEqual(sim.turn.phase,'aim','the cat digs');
+  assert.ok(cat.digT>0||sim.turn.gear==='scratchDig','the cat digs');
+  assert.equal(sim.turn.phase,'aim','a tunnel is a utility, the turn goes on');
   let near=0,tunnel=0;
   for(let i=0;i<240;i++){
     const {pos}=frame(1).camera;

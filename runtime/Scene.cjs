@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {createView}=require('./Visuals.cjs');
 const {Acting}=require('./Acting.cjs');
+const {CrateShow}=require('./CrateShow.cjs');
 const {M4,Renderer}=CT3D;
 const RECORD=80;
 // Every record is drafted here and only kept in a buffer of its own if it differs from the last picture.
@@ -63,7 +64,7 @@ function hatWear(hat) {
 // backdrop never qualifies by accident. A trailing number reads as #, so tap-1 is tap-#.
 // Craft 9 to 15 selects rows 13 to 19 of the Recipes table in ClawStage.cpp.
 const PROPS=new Map(Object.entries({
- 9:['vase','coaster','shell'], // glazed ceramic
+ 9:['vase','coaster','shell','puddle'], // glazed ceramic, also wet asphalt and spilt oil
  10:['tap-#','tap#','fork','whisk','aerial','vent','brass pendulum','register','compass rose','doubloons',
    'tin','fittings','pane frame'], // metal
  11:['food','macaron','toadstool','ball','balloon','duck','soap','bauble'], // food and paint glaze
@@ -1376,6 +1377,7 @@ class Scene {
    if(this.tileWriters)for(const key of this.tileWriters.keys())this.releaseTile(key);
  }
  storeTile(key,bytes,edited) {
+   this.killTape?.keep(key); // see Killcam.cjs
    const file=path.join(this.cache,key+'.ctm'),writers=this.tileWriters;
    if(writers&&edited) {
      try {
@@ -1439,6 +1441,7 @@ class Scene {
        camera=shown;
      }
    }
+   camera=(this.crateShow??=new CrateShow()).update(v,camera,events,ui,steps/60);
    // The way back to the shooter starts at the lens on screen, see the director.
    v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
@@ -1450,6 +1453,7 @@ class Scene {
    }
    if(this.share&&ui.lensPercent&&ui.lensPercent!==100)
      camera={...camera,fov:CT.clamp(camera.fov*(1+this.share*(ui.lensPercent/100-1)),.42,1.58)};
+   if(ui.lean<1&&!ui.aimMode&&!ui.targetMode)camera={...camera,fov:camera.fov*ui.lean};
    (this.wings??=new Wings()).update(v,camera);
    const keep=this.holdCats(steps,ui,camera.pos);
    const fluffy=new Set();
@@ -1466,7 +1470,7 @@ class Scene {
    // contains the same vertices as its joints, so never draw it twice.
    // Face acting is on the rigs only while their matrices are collected. See Acting.
    const nodes=[];
-   for(const d of (this.acting??=new Acting()).draw(v,events,steps,()=>Renderer.prototype._collect(v.roots))) {
+   for(const d of (this.acting??=new Acting()).draw(v,events,ui.beats??steps,()=>Renderer.prototype._collect(v.roots))) {
      if(!d.parts){nodes.push(d);continue;}
      if(!keep(d))continue;
      const soft=fluffy.has(d.n);
@@ -1543,6 +1547,7 @@ class Scene {
              inline[key]=bytes.toString('base64');reusable.push(key);
              if(revealNow)reveal-=bytes.length;else entry-=bytes.length;
            }
+           this.killTape?.keep(key);
            fs.writeFileSync(path.join(this.cache,key+'.ctm'),bytes);
          }
          assets.push(key);
@@ -1611,7 +1616,7 @@ class Scene {
      if(geo.last.length<=spill){
        inline[geo.key]=geo.last.toString('base64');spill-=geo.last.length;geo.transient=true;
      }
-     else fs.writeFileSync(path.join(this.cache,geo.key+'.ctm'),geo.last);
+     else {this.killTape?.keep(geo.key);fs.writeFileSync(path.join(this.cache,geo.key+'.ctm'),geo.last);}
    }
    for(const [id,old] of this.last) {
      const now=next.get(id);

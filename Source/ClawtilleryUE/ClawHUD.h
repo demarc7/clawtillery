@@ -276,6 +276,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> RadarSurface;
 	void DrawMinimap();
+	/** Every crate on the big map. A new one stands out for a few seconds, what is inside stays secret. */
+	void DrawMapCrates();
 	void DrawWeapon();
 	void DrawReticle();
 	FVector2D MapCursor() const;

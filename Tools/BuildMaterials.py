@@ -1335,8 +1335,9 @@ def generate(name, water=False, spark=False, solid=False, ground=False, fur=Fals
                     output(flex(), 'WORLD_POSITION_OFFSET')
             if ground and 'Inlay_tavern' in skins and (textured or lite):
                 # Use a fixed world projection across mesh boundaries. The field spans the whole
-                # play space (2048 gameplay units). Both qualities sample one map, mip filtered.
-                plate = link(mul(plan, number(1 / 4096), -2400), node(
+                # play space (2048 gameplay units, more on the larger village maps, see InlaySpan).
+                # Both qualities sample one map, mip filtered.
+                plate = link(mul(plan, mul(param('InlaySpan', 1), number(1 / 4096), -2550), -2400), node(
                     'TextureSampleParameter2D', -1950, parameter_name='Inlay',
                     texture=skins['Inlay_tavern'], sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR,
                     sampler_source=u.SamplerSourceMode.SSM_FROM_TEXTURE_ASSET))

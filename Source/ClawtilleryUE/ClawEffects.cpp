@@ -332,7 +332,7 @@ static bool ReadClip(const FString& Root, int32 Id, TArray<int16>& Samples)
         const double X=At[0]-Eye[0],Y=At[1]-Eye[1],Z=At[2]-Eye[2];
         const double Aim=FMath::Sqrt(AimX*AimX+AimZ*AimZ);
         const double Away=FMath::Sqrt(X*X+Y*Y+Z*Z);
-        // The maps are about 1600 units wide.
+        // The maps are 1600 to 2700 units wide. Past the last value every shot sounds far away.
         Spot.Far=float(FMath::SmoothStep(250.,1100.,Away));
         if (Aim>1.e-3 && Away>1.) Spot.Pan=float(FMath::Clamp((Z*AimX-X*AimZ)/(Aim*Away),-1.,1.));
         return Spot;

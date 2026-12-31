@@ -42,5 +42,25 @@
   {
     "find": "          if(e.kind==='gold'||e.kind==='epic')burst(",
     "replace": "          if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst("
+  },
+  {
+    "find": "    ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall',midnight:'spiral'};",
+    "replace": "    ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall',midnight:'spiral'};\n  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco']);"
+  },
+  {
+    "find": "          break;\n        case 'rope':burst(s,'yarnSwing',e.x,e.y,e.z,0,'hit');break;",
+    "replace": "          break;\n        case 'dmg':{\n          // Blows without a blast throw their own confetti off the victim.\n          const id=state.turn?.weapon;\n          if(e.amount>=8&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))\n            burst(s,id,e.x,e.y-10,e.z,0,'hit',6);\n          break;\n        }\n        case 'rope':burst(s,'yarnSwing',e.x,e.y,e.z,0,'hit');break;"
+  },
+  {
+    "find": "  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco']);",
+    "replace": "  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco',\n    'iceCannon','sniper','ufo','tsunami','pawSwipe','blowDryer']);\n  const light=new Set(['pawSwipe','blowDryer']);"
+  },
+  {
+    "find": "          if(e.amount>=8&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))",
+    "replace": "          if((e.amount>=8||light.has(id))&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))"
+  },
+  {
+    "find": "          const d=f.r*(2*age/3.8-1);",
+    "replace": "          const d=f.r*(2*age/CT.Arsenal.wave.time(f.r)-1);"
   }
 ]

@@ -117,7 +117,7 @@ class Bout {
       meter.open(sim);
       this.match.record = input => meter.input(input);
     }
-    this.limits = {start: 3, aim: cfg.turnTime + 5, retreat: 15, settle: 50}; // seconds, generous
+    this.limits = {start: 5, aim: cfg.turnTime + 5, retreat: 15, settle: 50}; // seconds, generous. Falling crates take up to 2.5 of the start
     // By then the flood stands above the highest roof.
     this.lastRound = cfg.suddenDeath + Math.ceil((sim.level.height - sim.level.waterLevel) / 12) + 3;
 

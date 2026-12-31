@@ -7,6 +7,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
+// Only the stock is measured here. Double damage has its own test, see Mehrfachschaden.test.cjs.
+Object.assign(CT.boost, {double: 0, triple: 0});
 
 const FLOOR = 200, DT = 1 / 60, CREWS = [0, 1, 2, 3];
 const SKIP = [{a: 'select', w: 'skip'}, {a: 'fireDown'}];
@@ -213,7 +215,10 @@ test('two clicks in one tick spend one of two teleports, an empty stock stays at
   const click = actions => named(m.step({actions}), 'teleport').length;
   assert.equal(click([{a: 'select', w: 'teleport'}, near, beside]), 1, 'two clicks');
   left(1, 'one left');
-  assert.equal(click([beside]), 1, 'the next tick');
+  assert.equal(click([beside]), 0, 'one utility per turn');
+  left(1, 'the refused click is free');
+  delete s.turn.gear; // as at the start of the next turn
+  assert.equal(click([beside]), 1, 'the next turn');
   left(0, 'none left');
   assert.equal(click([near, {a: 'fireDown'}, beside]), 0, 'nothing to spend');
   left(0, 'never below zero');
@@ -228,6 +233,7 @@ test('mouse, without Q: a double click on the map spends one of two teleports', 
   tap(m, 'MOUSE1', beside);
   assert.equal(jumps(), 1, 'both clicks in one frame');
   left(1, 'one left');
+  delete s.turn.gear; // as at the start of the next turn
   tap(m, 'MOUSE1', beside);
   assert.deepEqual([jumps(), m.ui.targetMode], [0, true], 'a late second click only opens the map again');
   left(1, 'still one left');

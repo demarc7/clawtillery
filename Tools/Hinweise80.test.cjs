@@ -42,10 +42,13 @@ test('a pause holds the line',t=>{
   for(let i=0;i<60;i++)go(8);
   assert.equal(go(0,{pause:false}).notice,'Keine Munition!');
 });
-test('refusals belong to the player, a find is news for everybody',t=>{
+test('refusals belong to the player, a collected crate is news for everybody, its content is not',t=>{
   const {host}=open(t);
-  const find=[{e:'pickup',catId:1,what:'Thunfisch-TNT'},{e:'msg',text:'Mochi findet Thunfisch-TNT'}];
+  const find=[{e:'pickup',catId:1,what:'Thunfisch-TNT'},{e:'msg',text:'Mochi sammelt eine Kiste ein.',own:'Mochi findet Thunfisch-TNT',team:1}];
   assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,false),'');
+  host.seat=0;
+  assert.equal(host.newsLine(find,1,false),'Mochi sammelt eine Kiste ein.');
+  host.seat=1;
   assert.equal(host.newsLine(find,1,false),'Mochi findet Thunfisch-TNT');
   assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,true),'Keine Munition!');
 });
@@ -188,7 +191,7 @@ test('the tomcat ace says when a click sets it off, and only then',t=>{
   const ace=()=>sim.objs.find(o=>o.type==='tomcatAce'&&!o.dead);
   assert.ok(ace(),'the plane is out');
   let f=go(20);
-  assert.equal(f.notice,undefined,'on the ground it is not armed');
+  assert.equal(f.notice,'Kater-Ass','on the ground it is not armed');
   go(1,...click,{key:'W',down:true}); // climbs, so that no hill ends the flight early
   let quiet=0,armed=0;
   for(let i=0;i<90&&ace();i++){
@@ -199,7 +202,22 @@ test('the tomcat ace says when a click sets it off, and only then',t=>{
     live?armed++:quiet++;
   }
   assert.ok(quiet>2&&armed>5,`${quiet} pictures without and ${armed} with the line`);
-  assert.equal(host.newsLine([],1,false),'','nobody else is told to click');
+  assert.doesNotMatch(host.newsLine([],1,false),/SCHARF/,'nobody else is told to click');
   if(ace()){go(1,...click);f=go(4);}else f=go(1);
   assert.ok(!ace());assert.notEqual(f.notice,'SCHARF! Klick zum Zünden.');
+});
+test('one line sums up the attack: weapon, whom it hit and how hard, until the next turn',t=>{
+  const {host,aim,sim}=open(t,{catsPerTeam:2});
+  aim();
+  const [a,b]=sim.cats,fire=weapon=>({e:'fire',weapon,catId:a.id});
+  assert.equal(host.newsLine([fire('yarnRocket')],1,true),'Wollrakete');
+  assert.equal(host.newsLine([{e:'dmg',catId:b.id,amount:20,loss:20}],1,true),`Wollrakete · ${b.name} −20`);
+  assert.equal(host.newsLine([{e:'dmg',catId:b.id,amount:15,loss:15},{e:'dmg',catId:a.id,amount:40,loss:40,fatal:true}],1,false),
+    `Wollrakete · ${a.name} K.o. · ${b.name} −35`);
+  const english=require('../runtime/UiEvents.cjs')({notice:`Wollrakete · ${a.name} K.o. · ${b.name} −35`},{Wollrakete:'Yarn Rocket'});
+  assert.equal(english.notice,`Yarn Rocket · ${a.name} KO · ${b.name} −35`);
+  assert.equal(host.newsLine([{e:'msg',text:'Fische im Anflug!'}],1,true),`Wollrakete · ${a.name} K.o. · ${b.name} −35`,'no comment on what everybody sees');
+  assert.equal(host.newsLine([{e:'msg',text:'Keine Munition!'}],1,true),'Keine Munition!','a refusal comes first');
+  host.news=null;host.match.turnKey='next';
+  assert.equal(host.newsLine([],1,true),'');
 });

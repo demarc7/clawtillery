@@ -139,7 +139,8 @@ const PROOFS = {
     assert.equal(events(r, 'shot', 'clawShotgun').length, 2, 'two shells');
   },
   alleySMG(r) {
-    hurt(r, 3);
+    hurt(r, 2); // nobody pulls the barrel back here, see Rueckstoss97.test.cjs
+    assert.ok(r.cat.pitch > .25, 'the kick lifts the barrel');
     assert.equal(events(r, 'shot', 'alleySMG').length, CT.WEAPONS.alleySMG.shots, 'one full magazine');
   },
   pawSwipe(r) {
@@ -252,6 +253,28 @@ const PROOFS = {
     hurt(r);
     shoved(r);
     assert.ok(events(r, 'carve').length >= 5, 'rips up the ground');
+    const {royal} = CT.Arsenal, blows = royal.strokes.map(({damage}) => damage);
+    assert.deepEqual(r.loss, blows, 'every stroke hits once');
+    assert.equal(total(r), 49, 'and all of them cost as much as the single one did');
+    // Anywhere in the lane, also away from its middle, and for two cats at once.
+    for (const [dx, dz] of [[-120, 0], [-60, 30], [0, -36], [70, 25], [125, 0]]) {
+      const hit = use(lab, 'royalClaw', {d: 250 + dx, mate: [-dx / 2, -dz], target: ({cat}) => [cat.x + 250, FLOOR + 1, cat.z - dz]});
+      assert.deepEqual(hit.loss, blows, `${dx}/${dz}`);
+    }
+    const miss = use(lab, 'royalClaw', {d: 250, target: ({cat}) => [cat.x + 250, FLOOR + 1, cat.z + royal.radius + 12]});
+    assert.equal(miss.loss.length, 0, 'nobody is hit beside the marked lane');
+    // One carton takes the whole combo, but only for the cat inside it.
+    const boxed = use(lab, 'royalClaw', {d: 250, mate: [60, 0], target: ({victim}) => {
+      victim.box = true;
+      return [victim.x, FLOOR + 1, victim.z];
+    }});
+    assert.equal(boxed.loss.length, 0, 'the carton takes all four strokes');
+    assert.equal(boxed.victim.box, false, 'and is spent');
+    assert.deepEqual(boxed.log.filter(e => e.e === 'dmg' && e.catId === boxed.spare.id).map(e => e.loss), blows,
+      'a cat beside it is hit in full');
+    assert.ok(boxed.shift > 75, 'the cat inside is still flung away');
+    const later = use(lab, 'royalClaw', {d: 250});
+    assert.deepEqual(later.loss, blows, 'the next claw counts in full');
   },
   ufo(r) {
     const top = Math.max(...r.track.map(p => p.y)), way = r.track.at(-1).x - r.start.x;
@@ -382,10 +405,10 @@ const PROOFS = {
     stock.swap = 2;
     const said = lab.match.step({actions: [{a: 'target', x: r.victim.x, y: FLOOR, z: r.victim.z}]});
     assert.equal(again.turn.weapon, 'swap');
-    assert.ok(said.some(e => e.e === 'msg' && e.text === 'Nur ein Platztausch pro Zug.'), 'says why');
+    assert.ok(said.some(e => e.e === 'msg' && e.text === 'Nur eine Utility pro Zug.'), 'says why');
     assert.equal(stock.swap, 2);
     assert.deepEqual(again.cats.map(c => [c.x, c.z]), spots);
-    again.turn.round++;
+    again.turn.round++; delete again.turn.gear;
     assert.ok(again._canUse(again.turn.team, 'swap'), 'the next turn may swap again');
     lab.reset({d: 250});
     const {sim, cat, victim} = lab;

@@ -26,11 +26,11 @@
   const barrels={clawShotgun:[19,3,0],alleySMG:[17.2,3.9,0],yarnRocket:[18,3,0],
     laserMissile:[17.8,3,0],sniper:[21,3,0],iceCannon:[16,3,0],flamethrower:[17,3,0]};
   // Seconds the view stays with the last hit, and how far it still glides to the cat of the next turn.
-  const LINGER=.6, NEXT_DOOR=240;
+  const LINGER=.6, NEXT_DOOR=240, WATCH=1.15;
 
   class Effects {
     constructor(root,rng,high) {
-      this.root=root; this.rng=rng; this.parts=[]; this.free=[]; this.active=[]; this.spare=[];
+      this.high=!!high; this.root=root; this.rng=rng; this.parts=[]; this.free=[]; this.active=[]; this.spare=[];
       for(let i=0;i<(high?3000:1200);i++) this.free.push({});
       const curl=new Builder(), crown=new Builder();
       for(let j=0;j<3;j++) {
@@ -100,6 +100,10 @@
         puff:new Builder().sphere(1,white,{seg:9,ring:6,flat:true}).build(),
         tuft:new Builder().extrude([[-1,-1],[-.8,1.6],[0,.6],[.9,1.4],[.65,-.7]],.65,white).build(),
         bang:new Builder().extrude([[-1.4,4],[-3,17],[3,17],[1.4,4]],2,white).sphere(2,white).build(),
+        pow:new Builder().extrude(Array.from({length:18},(_,i)=>{
+          const a=i*PI/9+.17,r=i%2?.46:i%4?.82:1;
+          return [r*cos(a),r*sin(a)];
+        }),.12,white).build(),
         star:new Builder().extrude([[0,1],[.2,.22],[.8,0],[.2,-.22],[0,-1],[-.2,-.22],[-.8,0],[-.2,.22]],.18,white).build()
       };
     }
@@ -196,8 +200,38 @@
       this.spray(p,col,26,38,2,12,true,.8);
       for(let i=0;i<8;i++) this.shape('star',p,col,3+this.rng()*3,0,.7,[(this.rng()-.5)*62,20+this.rng()*52,(this.rng()-.5)*62]);
     }
+    // The moment of a hit, on the cat itself: a comic star, a snap ring and little stars, sized by the damage.
+    // eye: the lens. The star stands in front of the fur, or the cat would hide it.
+    smack(p,amount,eye) {
+      const rand=this.rng,power=clamp(amount/45,.2,1),way=V.sub(eye,p),far=V.len(way)||1;
+      const at=along(p,V.scale(way,1/far),min(16,far*.2)),size=(6+9*power)*clamp(far/260,.7,1.4);
+      const pow=this.shape('pow',at,[1,.5,.1],size*1.15,size*.3,.17+.13*power);
+      const flash=this.shape('star',along(at,way,1.5/far),white,size,size*.2,.15+.1*power);
+      for(const pop of [pow,flash])if(pop)pop.n.emissive=.9;
+      const ring=this.shape('ring',p,gold,5,20+26*power,.24+.1*power);
+      if(ring)ring.opacity=.7;
+      for(let i=0;i<(this.high?4+Math.round(7*power):3);i++){
+        const a=i*2.4+rand(),v=[cos(a)*(38+70*power*rand()),52+72*rand()*(.5+power),sin(a)*(38+70*power*rand())];
+        this.shape('star',p,i%3?gold:white,2+2.4*rand()*(.5+power),0,.5+.35*rand(),v,170);
+      }
+    }
+    // Flecks along the ground that start with the flash and burn out exactly at the reach of the blast.
+    wave(p,r,col) {
+      const count=(this.high?16:8)+Math.round(r*(this.high?.22:.1)),life=.24+.0017*r;
+      for(let i=0;i<count;i++){
+        const a=i*TAU/count,c=cos(a),s=sin(a);
+        this.dot([p[0]+c*r*.3,p[1]+3,p[2]+s*r*.3],col,1.6+r*.035,life,[c*r*.7/life,5,s*r*.7/life],0,false,r*.045,.72);
+      }
+    }
     boom(p,r,palette,weapon,near=false) {
       const rand=this.rng;
+      // Three classes: a crack, a proper bang, and a charge whose embers keep raining down.
+      const heft=r<30?0:r<60?1:2;
+      this.wave(p,r,palette.dust);
+      if(heft>1)for(let i=0;i<(this.high?22:7);i++){
+        const a=i*2.4,v=r*(.35+rand()*.9);
+        this.dot(p,i%3?gold:[1,.45,.12],1.5+rand()*1.8,1.1+rand()*.8,[cos(a)*v,110+rand()*r*1.5,sin(a)*v],165,true,-1);
+      }
       const tint=CT.blastColors?.[weapon]||[1,.15,.015],hot=V.lerp(tint,[1,.86,.54],.62);
       this.dot(p,hot,r*(near?1:1.65),near?.09:.18,[0,0,0],0,true,-r);
       // Low preset shares the muzzle, hot fragments and smoke timing
@@ -215,7 +249,7 @@
       }
       for(let i=0;i<chips;i++) {
         const a=i*2.4,speed=(.75+rand()*1.8)*r;
-        this.shape('chip',p,i%3?palette.debris:palette.dust,2+rand()*3,.7,.76+rand()*.43,
+        this.shape('chip',p,i%3?palette.debris:palette.dust,(2+rand()*3)*(.7+.35*heft),.7,.76+rand()*.43+.2*heft,
           [cos(a)*speed,64+rand()*r*2,sin(a)*speed],225);
       }
       this.spray(p,palette.debris,min(38,7+room),3*r,3.8,260);
@@ -289,7 +323,7 @@
         const t=item.left/life;
         v[1]-=item.g*dt;
         for(let i=0;i<3;i++) n.pos[i]+=dt*v[i];
-        if(kind==='bang'||kind==='star'||kind==='bubble') n.rot[1]=Math.atan2(eye[0]-n.pos[0],eye[2]-n.pos[2]);
+        if(kind==='bang'||kind==='star'||kind==='pow'||kind==='bubble') n.rot[1]=Math.atan2(eye[0]-n.pos[0],eye[2]-n.pos[2]);
         if(kind==='tuft'||kind==='chip') { n.rot[2]+=dt*8; n.rot[0]+=dt*13; }
         uniform(n,max(.01,lerp(item.end,item.size,t*t)));
         if(item.cool){
@@ -1021,9 +1055,16 @@
       if(c.scaredT>0 && !this.wasScared) m.panic=t;
       this.wasScared=c.scaredT>0;
       const scared=this.wasScared && age('panic')<2;
-      const hurt=!scared && !swimming && (c.hurtT<.33||dizzy<.98);
       const aiming=active && this.view.aiming;
       const blast=air && !scared && c.hurtT<2.5 && age('jump')>c.hurtT;
+      // After the flight: flat on the belly first, then back on the paws with a shake of the head.
+      const lying=c.grounded && !swimming && !aiming ? (this.splat||0)*(1-smooth(.3,.58,age('splat'))) : 0;
+      // Under a stomp the cat stays as flat as a coaster for a moment and pops back into shape.
+      const flat=age('flat'), pressed=flat<1 && !aiming ? 1-smooth(.42,.56,flat) : 0;
+      const plop=flat<1 && !aiming ? .24*sin(30*max(0,flat-.5))*exp(-9*max(0,flat-.5)) : 0;
+      const fried=c.alive && !aiming ? 1-smooth(.75,1.15,age('fry')) : 0;
+      const singed=c.grounded && !aiming ? 1-smooth(.24,.6,age('burn')) : 0;
+      const hurt=!scared && !swimming && (c.hurtT<.33||dizzy<.98||blast&&c.hurtT<1.6||lying>.1);
       const dig=c.digT>0, charge=active && turn.charging ? turn.power : 0;
       const swipe=sin(PI*min(1,age('swipe')/.32)), recoil=1-smooth(0,.22,age('fire'));
       const taunt=active && !heckle && !bye && age('turn')<1.25 && !charge && !walk && !air && !aiming && !winning
@@ -1103,7 +1144,7 @@
       // replay a previous jump when walking off a ledge or getting hit.
       const jumping=air && !blast && jump<squash && jump<2.1;
       const flipping=jumping && m.flip;
-      const curl=flipping ? smooth(.08,.31,jump)*(1-smooth(.55,.84,jump)) : 0;
+      const curl=flipping ? smooth(.1,.4,jump)*(1-smooth(.86,1.2,jump)) : 0;
       const lift=jumping ? smooth(.015,.14,jump)*(1-smooth(.22,.57,jump)) : 0;
       const reach=air && !blast ? smooth(18,230,-(c.vy||0))*(1-curl) : 0;
       const impact=!air && squash<jump ? squash : 999;
@@ -1116,19 +1157,20 @@
       const throwing=['hairball','milkBomb','cucumber','catnipCluster','fishbone','saintBell','sardineSwarm','tomcatAce'].includes(turn.weapon);
       const stretch=1-pancake+spring+leap+taunt*.25+sin(mood*4)*.018-.18*wind+.047*tremor-.09*chill+.07*alarm
         +.08*quip+.103*hop-.115*load+.043*finale-.06*run-.05*sink+.022*sig*(persona===3?1.6:persona===1?-.6:1)+.008*sway2+(scared?.24*(1-smooth(.09,.32,age('panic'))):0)
-        +beats.stretch;
+        +beats.stretch-.44*lying-.74*pressed+plop;
       this.pivot.scale=[1+(1-stretch)*.44,stretch,1+(1-stretch)*.41];
       this.pivot.pos[0]=-wind*3+recoil*1.6-1.6*this.edge;
       this.pivot.pos[1]=10*(stretch-1)+bob+9*hop+(scared?2*abs(twitch):0)+beats.lift
         +(beats.tremble?.5*beats.tremble*abs(twitch):0);
       this.pivot.pos[2]=sway*.86+wave*2.15;
+      if(singed>0)this.pivot.pos[1]+=6.5*singed*abs(sin(t*19));
       if(swimming){
         const plunge=12*(1-smooth(.09,.36,drown)), last=smooth(.83,1.07,drown);
         this.root.pos[1]=turn.waterLevel-4-plunge+3.1*sin(drown*17+.71)*(1-last)+4*last-34*smooth(.96,1.5,drown);
       }
       // A high ledge can end flight before the animation completes. Settle
       // along the shortest arc without changing the physical landing.
-      if(flipping)this.flipAngle=TAU*smooth(.055,.88,jump);
+      if(flipping)this.flipAngle=TAU*smooth(.07,1.24,jump);
       else if(this.flipAngle){
         const left=wrapped(this.flipAngle);
         this.flipAngle=abs(left)<.009?0:left*(1-approach(17,dt));
@@ -1141,6 +1183,10 @@
         +wobble*.64+(scared?.13*twitch:0)+.135*curl;
       this.pivot.rot[2]=lerp(this.pivot.rot[2]+this.edge*.15,rag.pitch,rag.weight);
       this.pivot.rot[0]=lerp(this.pivot.rot[0],rag.roll,rag.weight);
+      // Dazed: the legs hold again, the head does not yet. A shock makes the whole cat buzz.
+      const daze=c.grounded && !aiming && !walk && !winning ? (1-smooth(.55,1.38,dizzy))*(1-lying) : 0;
+      this.pivot.rot[0]+=.17*daze*sin(t*7.3)+.13*fried*twitch+.16*singed*sin(t*19);
+      this.pivot.rot[2]+=.09*daze*cos(t*5.9);
       // Rest the paws on sloping roofs without tilting the aiming direction.
       let slope=0, bank=0;
       if((c.grounded||braced>.1) && !swimming && !winning) {
@@ -1250,7 +1296,7 @@
         }else n.head.rot[2]+=.065*say.accent;
       }
       Art.poseMouth(n.mouth,this.jaw,open,say,max(joy,smirk,taunt),(c.id%2?1:-1)*smirk);
-      visible(n.furPuff,scared||hurt||alarm>.71||beats.puff); visible(n.tear,scared||swimming||(c.hp<=25&&idle));
+      visible(n.furPuff,scared||hurt||fried>.05||alarm>.71||beats.puff); visible(n.tear,scared||swimming||(c.hp<=25&&idle));
       n.tear.pos[1]=rest.tear[1]-1.2*(1+sin(t*9));
       n.whiskers.rot[0]=(jet||scared||dig?.27:.025)*twitch+.16*follow+.05*wave
         +beats.whisker+.059*say.accent*say.on+.06*smirk;
@@ -1373,6 +1419,14 @@
           f.rot[0]=s*rag.weight*(.49+.3*sin(rag.roll+s));
           b.rot[0]=s*rag.weight*(.42+.2*cos(rag.roll+s));
         }
+        if(lying>0){
+          f.rot[2]+=1.05*lying;b.rot[2]-=1.05*lying;
+          f.rot[0]-=s*.72*lying;b.rot[0]-=s*.72*lying;
+        }
+        if(fried>0){
+          f.rot[0]=lerp(f.rot[0],-s*.95,fried);b.rot[0]=lerp(b.rot[0],-s*.8,fried);
+          f.rot[2]=lerp(f.rot[2],.6+.25*twitch,fried);b.rot[2]=lerp(b.rot[2],-.6-.25*twitch,fried);
+        }
         if(winning) {
           const punch=s===hand, pump=sin(PI*smooth(1.22,1.68,cheer));
           // Signature per personality on the leading paw: curious waves,
@@ -1426,7 +1480,7 @@
         }
       }
       this.plantPaws(dt,braced>.8||(c.grounded && !bye && !dig && !swimming && !winning && !hang && !jet && !taunt && !recoil));
-      const fluff=scared?1:beats.puff?.8:0;
+      const fluff=max(scared?1:beats.puff?.8:0,fried);
       n.tail.scale=[1,lerp(1+.16*alarm,1.27,fluff),lerp(1+.6*alarm,2.45,fluff)];
       this.tuck=lerp(this.tuck||0,aiming?1:0,approach(11,dt));
       n.tail.rot[2]=scared?-.56:lerp(.2*sin(beat*3)+.26*sin(beat*7)**9,.65,this.tuck);
@@ -1511,6 +1565,15 @@
           fx.dot(nozzle,ice,2.2+1.6*heat,.09+.055*heat,[vx,vy,vz],0,true,-2,.79*heat);
           fx.dot(nozzle,gold,1.3+1.1*heat,.12+.12*heat,[vx+sin(t*19)*9,vy*1.14,vz+cos(t*14)*8],0,true,-1,.71*heat);
         }
+      }
+      // A cat that flies fast draws a dusty line behind it, one that was in the fire smokes for a while.
+      if(blast && this.pivot.visible && t>=(this.nextTrail||0) && Math.hypot(c.vx,c.vy,c.vz)>215){
+        this.nextTrail=t+(fx.high?.042:.12);
+        fx.dot(this.p.slice(),this.view.theme.particles.dust,4.2,.46,[c.vx*.1,c.vy*.1+6,c.vz*.1],0,false,4,.5);
+      }
+      if(age('smoke')<1.9 && this.pivot.visible && !swimming && !aiming && t>=(this.nextSmoke||0)){
+        this.nextSmoke=t+(fx.high?.1:.3);
+        fx.dot([this.p[0]+4*sin(t*31),this.p[1]+9,this.p[2]+4*cos(t*23)],[.2,.18,.2],2.2,.8,[5*sin(t*13),27,5*cos(t*17)],0,false,4.5,.5*(1-age('smoke')/1.9));
       }
       if(swimming && t>=(this.nextBubble||0)) {
         this.nextBubble=t+.102;
@@ -2038,11 +2101,11 @@
         this.fitVolley(shot);
         return;
       }
-      if(shot && t<shot.until && (shot.portrait || shot.spread || shot.id!=null || shot.until>=t+.65))return;
+      if(shot && t<shot.until && (shot.portrait || shot.spread || shot.id!=null || shot.until>=t+.82))return;
       // Let the explosion register before following the launched cat.
       // Avoid interrupting an already visible hit or a manual camera.
       const hold=!storm && !this.inShot([e.x,e.y,e.z],e.r);
-      this.impact={p,until:t+(storm ? .93 : .69),r:max(105,e.r*2.7),pinUntil:hold?t+.27:0,
+      this.impact={p,born:t,until:t+(storm ? .93 : .86),r:max(105,e.r*2.7),pinUntil:hold?t+.27:0,
         yaw:Math.atan2(this.camera.pos[2]-e.z,this.camera.pos[0]-e.x)};
       if(storm){
         Object.assign(this.impact,{spread:135,elevation:.78,owner:e.sourceId,points:[p]});
@@ -2065,10 +2128,12 @@
       const victim=canWatch && cats.find(c=>c.id===this.knocked && c.alive && c.hurtT<3);
       if(!victim || this.impact?.portrait || this.impact?.dialogue || this.touchdown?.id!==victim.id)
         this.touchdown=null;
-      if(victim && !victim.grounded)
-        this.touchdown={id:victim.id,until:t+.24};
-      const landing=victim && this.mode==='knockback' && (!ui.myTurn || turn.phase==='settle') &&
-        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj');
+      // Stay with the cat after the hit and after the landing. Whoever walks takes the lens back at once.
+      if(victim && (!victim.grounded || victim.hurtT<.1))
+        this.touchdown={id:victim.id,until:t+WATCH};
+      const landing=victim && (this.mode==='knockback' || victim.hurtT<WATCH) &&
+        t<this.touchdown?.until && !objs.some(o=>o.kind==='proj') &&
+        !(t<this.impact?.until && t-this.impact.born<victim.hurtT-.1); // a later blast goes first
       const cue=this.arrival;
       const settled=cue && canWatch && t<cue.until && turn.phase==='start' && !ui.releaseLens &&
         !ui.inMenu && !this.free && !this.impact && !this.knocked && !objs.some(o=>o.kind==='proj') &&
@@ -3282,6 +3347,14 @@
         if(line)line.n.emissive=.42+.39*f;
       }
     }
+    // What hit the cat: the weapon of a blast in the same frame, the weapon on turn, or null for a fall.
+    culprit(e,p) {
+      const b=this.lastBlast;
+      if(b && b.t===this.clock && V.len(V.sub(p,b.p))<b.r+42)return {weapon:b.weapon,blast:true};
+      if(e.sourceId==null)return {weapon:null};
+      const {catId,weapon}=this.state.turn;
+      return {weapon:e.sourceId===catId?weapon:undefined};
+    }
     event(e,dropBudget) {
       const rig=this.cats.get(e.catId), t=this.clock, fx=this.fx, d=this.director;
       const p=xyz(e), palette=this.theme.particles;
@@ -3333,13 +3406,37 @@
           if(rig) {
             rig.timers.hard=e.hard;
             fx.spray(V.add(rig.p,[0,-9,0]),palette.dust,e.hard?24:5,27,3,60,false,.4);
+            // The end of a knockback, once per hit. The stars circle where they can be seen: after the fall.
+            const flown=time(t,rig.timers.dmg);
+            if(flown>.2 && flown<3 && rig.splatOf!==rig.timers.dmg){
+              rig.splatOf=rig.timers.dmg;rig.timers.splat=t;
+              // The stomper itself hides the first squeeze, so the cat lands as a pancake once more.
+              // The pancake replaces the belly landing. Both together would squeeze it out of sight.
+              rig.splat=rig.pancake?0:clamp((rig.pain||0)/38,.3,1);
+              if(rig.pancake)rig.timers.flat=t;
+              rig.pancake=false;
+              if(rig.pain>=20)rig.timers.big=t;
+              if(rig.pain>=12)fx.wave(V.add(rig.p,[0,-11,0]),20+16*(rig.splat||1),palette.dust);
+            }
           }
           break;
         case 'dmg':
           d.knocked=e.catId;
-          if(rig && e.amount>=32) rig.timers.big=t;
-          if(rig && e.amount>0)rig.soot=min(1,rig.soot+e.amount*.022);
-          for(let i=0;i<11;i++) fx.shape('tuft',p,i%3?white:(rig?.color||gold),1.7,.1,.76,
+          if(rig && e.amount>0){
+            const {weapon,blast}=this.culprit(e,p),hot=blast||weapon==='flamethrower'||weapon==='sunbeam'||weapon==='thunder';
+            // Several blows in a row count as one, or a combo would never make anybody dizzy.
+            rig.pain=(t-(rig.painAt??-9)<1.6?rig.pain:0)+e.amount;rig.painAt=t;
+            if(rig.pain>=32)rig.timers.big=t;
+            if(hot){rig.soot=min(1,rig.soot+e.amount*.022);if(e.amount>=8)rig.timers.smoke=t;}
+            if(blast && (weapon==='bigPaw'||weapon==='luckyCat'||weapon==='midnight')){rig.timers.flat=t;rig.pancake=true;}
+            if(weapon==='ufo')rig.timers.flat=t;
+            if(weapon==='thunder'||weapon==='blowDryer')rig.timers.fry=t;
+            if(weapon==='flamethrower')rig.timers.burn=t;
+            if(weapon==='tsunami')rig.wet=1;
+            // The jet hurts five times within a second, its hop says enough.
+            if(e.amount>=8 && weapon!==null && weapon!=='flamethrower')fx.smack(V.add(p,[0,-10,0]),e.amount,this.camera.pos);
+          }
+          for(let i=0;i<clamp(Math.round(4+e.amount*.24)||0,4,this.quality==='low'?9:15);i++) fx.shape('tuft',p,i%3?white:(rig?.color||gold),1.7,.1,.76,
             [this.rng()*100-50,22+this.rng()*78,this.rng()*100-50],160);
           break;
         case 'banter': {
@@ -3391,10 +3488,14 @@
           if(e.background)break;
           d.impact={p:xyz(e,5),id:e.catId,at:t,until:t+1.48,yaw:(rig?.yaw||0)+.8,portrait:true,splash:true}; break;
         case 'boom':
+          this.lastBlast={p,r:e.r,t,weapon:e.weapon};
           this.scatter(e);
           if(e.shortFlight)this.shortFlight(e);
           const near=this.localControl && V.len(V.sub(p,this.camera.pos))<max(145,2.4*e.r);
-          fx.boom(p,e.r,palette,e.weapon,near); this.shake(min(near?2.3:6,e.r*.056));
+          fx.boom(p,e.r,palette,e.weapon,near);
+          if(e.boost)for(let i=0;i<1+e.boost;i++)
+            fx.glitter(V.add(p,[e.r*.6*cos(i*2.4),8+5*i,e.r*.6*sin(i*2.4)]),e.boost>2?[1,.16,.12]:[1,.5,.08]);
+          this.shake(min(near?3.4:9.5,e.r*.092));
           if(e.carve!==false) {
             this.scorches.unshift({p,r:e.r,t});
             if(this.scorches.length>8)this.scorches.pop();
@@ -3513,7 +3614,10 @@
             fx.shape('puff',origin,palette.dust,1.3,2+this.rng(),.29,[v[0]*48,8+this.rng()*16,v[2]*48],79);
           }
           fx.spray(p,palette.debris,6,56,2,105); break;
-        case 'bounce': fx.spray(p,palette.debris,11,45,2.4,116); break;
+        case 'bounce':
+          fx.spray(p,palette.debris,e.big?26:11,e.big?88:45,2.4,116);
+          if(e.big)this.shake(4.5);
+          break;
         case 'mineBeep': fx.shape('ring',xyz(e,4),coral,3,24,.38); break;
         case 'over':
           this.followActive();

@@ -66,15 +66,15 @@ test('nine seconds of effective thrust, glide does not spend fuel',()=>{
  step({jumpHeld:true});
  assert.equal(c.fuel,0);assert.equal(c.state,'air');
 });
-test('weapon grid moves one item per 72 counts, independent of resolution; no accidental hover near centre',()=>{
+test('weapon grid moves one item per 50 counts, independent of resolution; no accidental hover near centre',()=>{
  const m=game(),h=new Host({});
  Object.assign(h,{match:m,scene:{view:{}},choice:CT.WEAPON_ORDER.indexOf('yarnRocket')});
  h.input({key:'RightMouseButton',down:true});h.input({key:'RightMouseButton',down:false});
  assert.ok(m.ui.menu);
  h.input({dx:16,dy:-12});assert.equal(CT.WEAPON_ORDER[h.choice],'yarnRocket');
- h.input({dx:56,dy:12});assert.equal(CT.WEAPON_ORDER[h.choice],'clawShotgun');
+ h.input({dx:34,dy:12});assert.equal(CT.WEAPON_ORDER[h.choice],'clawShotgun');
  assert.deepEqual(m.ui.menuPoint,[1.5,.5]);
- h.input({dy:64});assert.equal(CT.WEAPON_ORDER[h.choice],'tunaTnt');
+ h.input({dy:44});assert.equal(CT.WEAPON_ORDER[h.choice],'tunaTnt');
 });
 test('targeting at 720p, 1080p and 2160p takes the same mouse travel; SHIFT still fine tunes the target',()=>{
  const m=game(),h=new Host({});
@@ -83,9 +83,9 @@ test('targeting at 720p, 1080p and 2160p takes the same mouse travel; SHIFT stil
  for(const height of [720,1080,2160]){
    h.remote={width:height*16/9,height};
    h.px=h.py=.5;h.input({dx:160,dy:-90});
-   assert.ok(Math.abs(h.px-.6)<1e-9);assert.ok(Math.abs(h.py-.4)<1e-9);
+   assert.ok(Math.abs(h.px-.640625)<1e-9);assert.ok(Math.abs(h.py-.359375)<1e-9);
    m.keys.add('SHIFT');h.input({dx:160,dy:-90});m.keys.delete('SHIFT');
-   assert.ok(Math.abs(h.px-.628)<1e-9);assert.ok(Math.abs(h.py-.372)<1e-9);
+   assert.ok(Math.abs(h.px-.68)<1e-9);assert.ok(Math.abs(h.py-.32)<1e-9);
  }
 });
 test('every airborne race pickup fills the current tank, also when a nearly full jet reaches the fish',()=>{

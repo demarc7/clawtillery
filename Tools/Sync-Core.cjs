@@ -135,7 +135,16 @@ const modules=files.map(name=>{
    ["        d=Math.max(d,Math.min(e.edge,e.top-y,y-e.bottom));","        d=Math.max(d,Math.min(e.edge,(e.top-y)*e.lean,(y-e.bottom)*e.lean));"],
    // A prop may stand on a lower floor, below a roof.
    ["    function prop(kind,x,z,r,h) {\n      const col=column(x,z).filter(p=>p.edge>0);","    function prop(kind,x,z,r,h,highest=Infinity) {\n      const col=column(x,z).filter(p=>p.edge>0&&p.top<=highest);"],
-   ['    // Palette indices belong',"    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop,layer});\n    // Palette indices belong"]
+   ['    // Palette indices belong',"    if(Object.hasOwn(region,id))region[id].build({deck,oval,ramp,prop,layer});\n    // Palette indices belong"],
+   // The village maps grow their field, see CT.spread in Region.js.
+   ["    const width=1600, depth=1600, height=560, waterLevel=48;","    const wide=CT.spread(id), width=wide?wide.W:1600, depth=wide?wide.D:1600, height=wide?wide.H:560, waterLevel=48;"],
+   ["      const part={bottom,top,tone,edge,lean};","      const part={bottom,top,tone,edge,lean,rigid:wide&&wide.pin()};"],
+   ["      const col=column(x,z).filter(p=>p.edge>0&&p.top<=highest);","      if(wide){[x,,z]=wide.point([x,0,z]);highest=wide.Y.to(highest);}\n      const col=column(x,z).filter(p=>p.edge>0&&p.top<=highest);"],
+   ["    function column(x,z) {\n      const a=[];","    function column(x,z) {\n      if(wide)return wide.column(bins[bin(wide.X.from(x),wide.Z.from(z))],x,z);\n      const a=[];"],
+   ["    function material(x,y,z) {\n      let tone=0, best=-20;","    function material(x,y,z) {\n      if(wide)return wide.material(bins[bin(wide.X.from(x),wide.Z.from(z))],x,y,z);\n      let tone=0, best=-20;"]
+ ]);
+ if(name==='game/scenery')insert([
+   ["      side.pos=origins[i];side.rot[1]=i*PI/2;root.add(side);","      side.pos=origins[i];side.rot[1]=i*PI/2;root.add(side);\n      CT.spread(id)?.backdrop(side,L.waterLevel);"]
  ]);
  if(name==='game/sim')insert([["const levelStart=L.id==='abbey'&&!cfg.layout;","const levelStart=(L.id==='abbey'||Object.hasOwn(CT.region,L.id))&&!cfg.layout;"]]);
  if(name==='game/scenery')insert([

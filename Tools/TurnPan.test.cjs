@@ -5,7 +5,8 @@ const {Host}=require('../runtime/Host.cjs');
 function desk(t,bots){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'claw-pan-')),h=new Host(dir);
  t.after(()=>{h.scene?.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true});});
- h.init({voice:'off',level:'tavern',players:4,catsPerTeam:4,seed:1738,bots},'ultra');
+ // Falling crates cut to pictures of their own before a turn, see Abwurf.test.cjs. This is the direct way from cat to cat.
+ h.init({voice:'off',level:'tavern',players:4,catsPerTeam:4,seed:1738,crateRate:0,bots},'ultra');
  const s=h.match.sim,frame=steps=>h.frame({width:3840,height:2160,inputs:[],steps}).camera;
  let camera;
  for(let i=0;i<36;i++)camera=frame(8);

@@ -222,5 +222,69 @@
   {
     "find": "Math.hypot(x-at.x,z-at.z)>AREA)continue;",
     "replace": "Math.hypot(x-at.x,z-at.z)>area)continue;"
+  },
+  {
+    "find": "s.damage(v,frozen?24:48,c.id)",
+    "replace": "s.damage(v,frozen?24:35,c.id)"
+  },
+  {
+    "find": "p.y=c.y-10;p.start=s.time+3.55;p.counter=true;",
+    "replace": "const wait=s.dropWait();\n    p.y=c.y-10;p.start=s.time+3.55+wait;p.until+=wait;p.counter=true;"
+  },
+  {
+    "find": "          landed:true,rest:true,team:-1,round:s.turn.round});\n        s.drops++;",
+    "replace": "          landed:true,rest:true,team:-1,round:s.turn.round,at:s.time});\n        s.drops++;"
+  },
+  {
+    "find": "    royalClaw:['Königskralle','Nur aus Goldkisten. Markiere die Mitte der Schneise. Die Kralle zieht in Blickrichtung über die Insel und schleudert Katzen weg.'],",
+    "replace": "    royalClaw:['Königskralle','Nur aus Goldkisten. Markiere die Mitte der Schneise. Drei Prankenhiebe werfen Katzen hoch, der letzte schleudert sie in Blickrichtung davon.'],"
+  },
+  {
+    "find": "  };\n  // Seven slices in a row and one slipper. Mum feeds her own and scolds the others.",
+    "replace": "  };\n  // Three swipes juggle whoever stands in the lane, the third tosses them up, and the last one sends them flying.\n  // Every stroke crosses the whole lane. The picture and the CPU ask the same table as the attack.\n  const royal={\n    length:132,radius:43,tall:135,steps:13,groove:24,rest:.62,\n    strokes:[\n      {at:.45,span:.28,way:1,damage:9,lift:150,push:20},\n      {at:.87,span:.28,way:-1,damage:9,lift:165,push:20},\n      {at:1.29,span:.28,way:1,damage:9,lift:250,push:0},\n      {at:1.95,span:.26,way:1,damage:22,lift:150,push:140}\n    ],\n    // Whoever has been struck stays in play while in the air, a newcomer has to stand at the paw.\n    caught(f,v,x,y,z){\n      return f.prey.includes(v.id)?Math.hypot(v.x-x,v.z-z)<this.radius+14&&v.y>y-this.radius&&v.y<y+this.tall:\n        living(v)&&Math.hypot(v.x-x,v.y-y,v.z-z)<=this.radius;\n    }\n  };\n  // Seven slices in a row and one slipper. Mum feeds her own and scolds the others."
+  },
+  {
+    "find": "        mark(s,id,p,1.88,132,c,{busy:true,dx,dz,hit:[],next:0});break;",
+    "replace": "{\n        const last=royal.strokes.at(-1);\n        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],next:0});\n        break;\n      }"
+  },
+  {
+    "find": "        if(age<.45)break;\n        // A single, continuous sweep. Each victim is only struck once, even at a ridge.\n        const end=CT.clamp((age-.45)/1.16,0,1);\n        while(f.next<=12 && f.next/12<=end){\n          const delta=(f.next++/6-1)*f.r,x=f.x+f.dx*delta,z=f.z+f.dz*delta;",
+    "replace": "        // Each victim is struck once per stroke, even at a ridge.\n        const n=royal.steps;\n        while(f.next<n*royal.strokes.length){\n          const k=Math.floor(f.next/n),i=f.next%n,stroke=royal.strokes[k],final=k===royal.strokes.length-1;\n          if(age<stroke.at+stroke.span*i/(n-1))break;\n          if(!i)f.hit=[];\n          f.next++;\n          const delta=stroke.way*(2*i/(n-1)-1)*f.r,x=f.x+f.dx*delta,z=f.z+f.dz*delta;"
+  },
+  {
+    "find": "            if(!living(v)||f.hit.includes(v.id)||Math.hypot(v.x-x,v.y-y,v.z-z)>43)continue;\n            f.hit.push(v.id);CT.markKnock(v,f.owner);\n            s.damage(v,49,f.owner);air(v,f.dx*143,134,f.dz*143);\n          }\n          // Trigger scenery before its support is gone.\n          CT.Arcade.blast(s,x,y,z,17,11,f.owner);\n          s.terrain.carve(x,y,z,17);\n          s.emit({e:'carve',x,y,z,r:17});\n        }",
+    "replace": "            if(!v.alive||f.hit.includes(v.id)||!royal.caught(f,v,x,y,z))continue;\n            if(!f.hit.length)s.emit({e:'bounce',x:v.x,y:v.y-6,z:v.z,big:final});\n            f.hit.push(v.id);if(!f.prey.includes(v.id))f.prey.push(v.id);\n            CT.markKnock(v,f.owner);s.damage(v,stroke.damage,f.owner);\n            // Back towards the middle of the lane, so the next swipe finds them again.\n            const aside=final?0:.8*((v.z-f.z)*f.dx-(v.x-f.x)*f.dz),push=stroke.push*stroke.way;\n            air(v,f.dx*push+f.dz*aside,stroke.lift,f.dz*push-f.dx*aside);\n          }\n          // Trigger scenery once, before its support is gone.\n          if(!k)CT.Arcade.blast(s,x,y,z,17,11,f.owner);\n          // One shallow groove per swipe, then the last stroke rips the lane open.\n          if(final){\n            s.terrain.carve(x,y,z,17);\n            s.emit({e:'carve',x,y,z,r:17});\n          }else if(i%2===0){\n            const side=(k-1)*royal.groove,q={x:x-f.dz*side,z:z+f.dx*side,r:8};\n            q.y=CT.Levels.surfaceAt(s,q.x,q.z);\n            if(q.y<s.turn.waterLevel)continue;\n            s.terrain.carve(q.x,q.y,q.z,q.r);\n            s.emit({e:'carve',...q});\n          }\n        }"
+  },
+  {
+    "find": "  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight};",
+    "replace": "  CT.Arsenal={weapons,clearLine,rollWool,woolLimit,fire:fireExtra,impact:fishImpact,field,wave,waveHint,lightning,traceTrojan,runHound,batStrike,flame,abduction,disco,lucky,purr,mama,midnight,royal};"
+  },
+  {
+    "find": "        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],next:0});",
+    "replace": "        mark(s,id,p,last.at+last.span+royal.rest,royal.length,c,{busy:true,dx,dz,hit:[],prey:[],spared:[],next:0});"
+  },
+  {
+    "find": "            CT.markKnock(v,f.owner);s.damage(v,stroke.damage,f.owner);",
+    "replace": "            CT.markKnock(v,f.owner);\n            // A carton takes the whole combo, like any other single attack.\n            const boxed=v.box;\n            if(!f.spared.includes(v.id))s.damage(v,stroke.damage,f.owner);\n            if(boxed)f.spared.push(v.id);"
+  },
+  {
+    "find": "  const wave={\n    damage:8,lift:100,\n",
+    "replace": "  // How far the crest starts above the sea of a map, so that it reaches the ground most cats stand on. Flat islands\n  // near the water keep the plain wave. Measured on the start positions, see Welle.test.cjs.\n  const SWELL={kitchen:100,rooftops:172,lounge:68,market:46,bath:29,aquarium:20,orbit:63,pirates:42,tavern:32,abbey:78,\n    hirnsdorf:28,graz:60,schloss:65,weedshop:55,casa:28,hdorf:28,b54:32,tankstelle:28};\n  const wave={\n    damage:8,lift:100,\n    // The sea the wave rides on. A flood that has already climbed higher carries it from there.\n    base:s=>Math.max(s.turn.waterLevel,s.level.waterLevel+(SWELL[s.level.id||s.cfg.level]||0)),\n    // Seconds from rim to rim. A wide map takes longer, or the wall of water would only flash by.\n    time:half=>3.8*Math.max(1,half/818),\n"
+  },
+  {
+    "find": "      if(!wave.speed(c,s.turn.waterLevel))continue;",
+    "replace": "      if(!wave.speed(c,wave.base(s)))continue;"
+  },
+  {
+    "find": "        const mid={x:s.level.width/2,z:s.level.depth/2,y:t.waterLevel};",
+    "replace": "        const mid={x:s.level.width/2,z:s.level.depth/2,y:wave.base(s)};"
+  },
+  {
+    "find": "        mark(s,id,mid,3.8,half,c,{dx,dz,span",
+    "replace": "        mark(s,id,mid,wave.time(half),half,c,{dx,dz,span"
+  },
+  {
+    "find": "        const offset=f.r*(2*age/3.8-1);",
+    "replace": "        const offset=f.r*(2*age/wave.time(f.r)-1);"
   }
 ]

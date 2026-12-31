@@ -145,7 +145,11 @@ test('The trees of the country maps wear leaves on Ultra, and a blast takes them
   const {Host}=require('../runtime/Host.cjs'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'claw-trees-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
   const trees=[],skip=()=>{};
-  CT.region[level].build({deck:skip,oval:skip,prop:skip,layer:skip,note:(kind,d)=>{if(kind==='crown'||kind==='fir')trees.push([kind,d]);}});
+  CT.region[level].build({deck:skip,oval:skip,prop:skip,layer:skip,note:(kind,d)=>{
+    if(kind!=='crown'&&kind!=='fir')return;
+    // The trees keep their shape on the stretched field, but grow with it.
+    const pin=CT.spread(level).pin(),[x,y,z]=CT.spread(level).point([d.x,d.y,d.z],pin);trees.push([kind,{x,y,z,s:d.s*pin.s}]);
+  }});
   assert.ok(trees.length>5);
   const load=quality=>{
     const h=new Host(dir);

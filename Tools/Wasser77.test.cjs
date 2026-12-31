@@ -2,6 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Host}=require('../runtime/Host.cjs');
+// The turn was recorded with the shorter charge.
+globalThis.CT.CHARGE_SECONDS=1.15;
 // Recorded market turn. A roll into a blast sends cat 13 down into the channel.
 // The camera must not interpolate two conflicting look directions halfway through the splash.
 const actions=[[127,{"held":{},"actions":[]}],[1,{"held":{},"actions":[{"a":"select","w":"hairball"},{"a":"fuse","v":2},{"a":"aim","dyaw":0.06,"dpitch":0.05}]}],[15,{"held":{},"actions":[{"a":"fuse","v":2},{"a":"aim","dyaw":0.06,"dpitch":0.05}]}],[1,{"held":{},"actions":[{"a":"fuse","v":2},{"a":"aim","dyaw":0.06,"dpitch":0.046961043262853774}]}],[19,{"held":{},"actions":[{"a":"fuse","v":2},{"a":"aim","dyaw":0.06,"dpitch":0}]}],[1,{"held":{},"actions":[{"a":"fuse","v":2},{"a":"aim","dyaw":0.038994753267158344,"dpitch":0}]}],[1,{"held":{},"actions":[{"a":"fuse","v":2},{"a":"fireDown"}]}],[17,{"held":{},"actions":[]}],[1,{"held":{},"actions":[{"a":"fireUp"}]}],[46,{"held":{"fwd":true,"moveYaw":4.1887902047863905},"actions":[]}],[1,{"held":{},"actions":[{"a":"endRetreat"}]}],[101,{"held":{},"actions":[]}]];

@@ -11,8 +11,8 @@ const {CT} = globalThis;
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 const slot = id => CT.WEAPON_ORDER.indexOf(id);
-const START = ['yarnRocket clawShotgun alleySMG', 'hairball tunaTnt', '', 'pawSwipe', '', 'yarnSwing jetpack scratchDig',
-  'mouseTrap plank skip'].map(row => row.split(' ').filter(Boolean)); // the standard kit in round one
+const START = ['yarnRocket clawShotgun alleySMG', 'hairball tunaTnt mouseTrap', '', 'pawSwipe', '', 'yarnSwing jetpack scratchDig',
+  'plank skip'].map(row => row.split(' ').filter(Boolean)); // the standard kit in round one
 
 /* A real match in the aim phase, the arsenal still closed. */
 function game(options = {}) {
@@ -65,7 +65,7 @@ test('the full view and the entries themselves keep their old places', () => {
 test('arrows and wheel only meet usable weapons and pass over empty groups', () => {
   const {host, press, picked, ammo} = opened(), walk = keys => keys.map(key => { press(key); return picked(); });
   assert.deepEqual(walk(['Right', 'Right', 'Right', 'Left']), ['clawShotgun', 'alleySMG', 'yarnRocket', 'alleySMG']);
-  assert.deepEqual(walk(['Down', 'Down', 'Down', 'Down', 'Down']), ['tunaTnt', 'pawSwipe', 'scratchDig', 'skip', 'alleySMG'],
+  assert.deepEqual(walk(['Down', 'Down', 'Down', 'Down', 'Down']), ['mouseTrap', 'pawSwipe', 'scratchDig', 'skip', 'alleySMG'],
     'the column is remembered');
   assert.deepEqual(walk(['Up']), ['skip']);
   const seen = START.flat().map(() => { host.input({wheel: -1}); return picked(); });
@@ -88,14 +88,14 @@ test('the key switches once per press and leads back to a usable weapon', () => 
 
 test('the pointer reaches the switch above the grid, and that click never equips', () => {
   const {host, look, match, press, tick, picked} = opened(), click = down => host.input({key: 'LeftMouseButton', down});
-  host.input({dx: 0, dy: -35});
+  host.input({dx: 0, dy: -24});
   assert.deepEqual([look().point, look().menuPoint], [false, [.5, 0]], 'the upper edge still belongs to the weapons');
-  host.input({dx: 0, dy: -35});
+  host.input({dx: 0, dy: -24});
   assert.deepEqual([look().point, picked()], [true, 'yarnRocket']);
   click(true); click(true);
   assert.deepEqual([look().all, look().point, match.ui.menu], [true, true, true], 'one click, one switch');
   click(false);
-  host.input({dx: 72, dy: 92});
+  host.input({dx: 50, dy: 63});
   assert.deepEqual([look().point, picked()], [false, 'clawShotgun']);
   click(true); click(false); tick(2);
   assert.deepEqual([match.ui.menu, match.sim.turn.weapon], [false, 'clawShotgun']);
@@ -109,7 +109,7 @@ test('the pointer jumps empty groups both ways and stays inside', () => {
   assert.equal(move(0, 60), 'pawSwipe');
   assert.deepEqual(match.ui.menuPoint, [.5, 3]);
   assert.equal(move(0, -5), 'hairball');
-  assert.equal(move(0, 1e6), 'mouseTrap');
+  assert.equal(move(0, 1e6), 'plank');
   assert.equal(move(1e6, 0), 'skip');
   const [x, y] = match.ui.menuPoint;
   assert.ok(x < Host.menuWidth(6) && y < 7, 'a legal point for online guests');
@@ -130,7 +130,7 @@ test('used up in hand, nothing left at all, and a find under the open arsenal', 
   assert.equal(empty.match.ui.menu, true, 'nothing can be equipped');
 
   const find = opened();
-  find.host.input({dx: 144, dy: 0});
+  find.host.input({dx: 100, dy: 0});
   assert.equal(find.picked(), 'alleySMG');
   find.ammo.clawShotgun = 0;
   assert.deepEqual([find.picked(), find.look().menuPoint], ['alleySMG', undefined], 'the choice stays, the pointer waits');
@@ -162,7 +162,7 @@ test('remote players can filter, while spectators see the exact same weapon and 
 
   const own = opened();
   own.press('F');
-  own.host.input({dx: 3 * 72, dy: 0});
+  own.host.input({dx: 3 * 50, dy: 0});
   assert.equal(own.picked(), 'sniper');
   const copy = opened();
   copy.host.readShelf(own.host.shelfState());
@@ -193,6 +193,12 @@ test('the reason names round, supplies or the rule', () => {
   kit.ammo.swap = 1;
   kit.sim.activeCat().swapRound = kit.sim.turn.round;
   assert.equal(kit.card('swap').weaponWhy, 'Nur ein Platztausch pro Zug');
+  // One utility per turn locks all the others, and no weapon.
+  kit.ammo.plank = kit.ammo.jetpack = 1;
+  kit.sim.turn.gear = 'plank';
+  for (const id of ['plank', 'jetpack', 'swap', 'mintMist'])
+    assert.deepEqual([kit.card(id).weaponWhy, kit.look().why[slot(id)]], ['Nur eine Utility pro Zug', '1 pro Zug'], id);
+  assert.equal(kit.card('yarnRocket').weaponWhy, undefined);
 });
 
 // ------------------------------------------------------------ damage and radius
@@ -211,7 +217,7 @@ test('blasts are the ones of the rules', () => {
 const RULES = 'runtime/core/rules.js', SIM = 'runtime/core/sim.js';
 // Numbers that exist only inside a function of the core. n: the numbers of the damage text, r: the radius.
 const INSIDE = {
-  alleySMG: [SIM, n => [`this.damage(hitCat,${n[1]},cat.id)`]],
+  alleySMG: [SIM, n => [`kind: 'instant', shots: ${n[0]}, ammo: 2`, `Math.round(${n[1]}-dist/72)`]],
   clawShotgun: [SIM, n => [`directDamage=${n[1]}-Math.round`]],
   fishStrike: [SIM, n => [`Array.from({length:${n[0]}},(_,i)=>{`]],
   sardineSwarm: [SIM, n => [`a=yaw+i*Math.PI*2/${n[1]}`]],
@@ -221,13 +227,13 @@ const INSIDE = {
   meteorStorm: [RULES, (n, r) => [`for(let i=0;i<${n[0]};i++){`, `f.type==='chainTuna'?20:${n[1]},`, `1.42+.26*i,${r},c`]],
   thunder: [RULES, (n, r) => [`of [${n}]`, `chain.length?165:${r})`]],
   sniper: [RULES, n => [`s.damage(v,frozen?24:${n[0]},c.id)`]],
-  iceCannon: [RULES, n => [`s.damage(v,frozen?${n[0]}:48,c.id)`]],
+  iceCannon: [RULES, n => [`s.damage(v,frozen?${n[0]}:35,c.id)`]],
   hound: [RULES, (n, r) => [`radius=dog?${r}:51,damage=dog?${n[0]}:50;`]],
   trojan: [RULES, (n, r) => [`radius=dog?54:${r},damage=dog?46:${n[0]};`]],
   kamikaze: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},owner.id`]],
   nova: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},f.owner`]],
   bigPaw: [RULES, (n, r) => [`s.explode(f.x,f.y,f.z,${r},${n[0]},f.sourceId`]],
-  royalClaw: [RULES, (n, r) => [`v.z-z)>${r})continue;`, `s.damage(v,${n[0]},f.owner);air(v,f.dx*143`]],
+  royalClaw: [RULES, (n, r) => [`length:132,radius:${r},`, ...n.map(damage => `damage:${damage},lift:`)]],
   hoover: [RULES, (n, r) => [`effect(s,id,c,1.2,${r},team)`, `s.damage(c,${n[0]},f.owner);}`]],
   wool: [RULES, (n, r) => [`effect(s,id,c,woolLimit(s),${r},team)`, `s.damage(c,${n[0]},f.owner);f.hit.push`]],
   mintMist: [RULES, (n, r) => [`effect(s,id,p,3,${r},team)`]],

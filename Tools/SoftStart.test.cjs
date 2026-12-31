@@ -5,7 +5,8 @@ for(const level of ['bath','market','winter'])
 test(`the flight to the next cat gathers speed: ${level}`,t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'Soft-')),h=new Host(dir);
  t.after(()=>{h.scene.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
- h.init({voice:'off',level,seed:61000,scheme:'quick',players:4,catsPerTeam:4,bots:4},'low');
+ // Without crates: their pictures cut into the flight, see Abwurf.test.cjs.
+ h.init({voice:'off',level,seed:61000,scheme:'quick',crateRate:0,players:4,catsPerTeam:4,bots:4},'low');
  const {sim}=h.match,{director}=h.scene.view,ways=[];
  let cat=null,before='',from=null,last=null,flight=null;
  for(let i=0;i<2400&&ways.length<4;i++) {

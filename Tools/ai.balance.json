@@ -347,5 +347,101 @@
   {
     "find": "if (!groundedCrate(o) || o.trig || this._spotTrap(cat,o)) continue;",
     "replace": "if (!groundedCrate(o) || o.trig || this.hauls?.includes(o.id) || this._spotTrap(cat,o)) continue;"
+  },
+  {
+    "find": "    _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {\n",
+    "replace": "    _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {\n      // Double damage reaches further and hurts the own cats just as much.\n      const boost=CT.boost.of(this.sim,ctx.cat.id);\n      if(boost>1)r*=CT.boost.reach[boost];\n"
+  },
+  {
+    "find": "(c.box?0:direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15)))+fall)",
+    "replace": "(c.box?0:boost*(direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15))))+fall)"
+  },
+  {
+    "find": "if(p.weapon==='yarnRocket'||p.weapon==='hairball'){",
+    "replace": "if(p.weapon==='yarnRocket'||p.weapon==='hairball'||p.weapon==='chainTuna'){"
+  },
+  {
+    "find": "      const radius=this._boomOf(p.weapon)[0]+6;\n      return this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&\n        Math.hypot(f.x-r.x,f.y-r.y,f.z-r.z)<radius);",
+    "replace": "      const radius=this._boomOf(p.weapon)[0]+6,near=(d,reach)=>this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&\n        Math.hypot(f.x-r.x-d*Math.cos(p.yaw),f.y-r.y,f.z-r.z-d*Math.sin(p.yaw))<reach);\n      // The chain runs on behind its impact, three blasts of 35.\n      return near(0,radius) || p.weapon==='chainTuna' && [35,70,105].some(d=>near(d,41));"
+  },
+  {
+    "find": "          if(!this._blastNearFriend(cat,raised))p.pitch=raised.pitch;",
+    "replace": "          // A higher chain only starts further on. The clean throw is the better way out.\n          if(p.weapon!=='chainTuna' && !this._blastNearFriend(cat,raised))p.pitch=raised.pitch;"
+  },
+  {
+    "find": "dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1))",
+    "replace": "dmg*(1-17/23*CT.shellFade(direct.dist))"
+  },
+  {
+    "find": "score:expected(48)-5",
+    "replace": "score:expected(35)-5"
+  },
+  {
+    "find": "          const chance=CT.clamp(1.22-ny*d/22,.22,1);\n          const score=(Math.min(45,t.c.hp)+(t.c.hp<=35?25:0))*chance-3+(P.pref.clawShotgun||0)\n            +(t.c.box?18:0)+(d<150?17:d<265?11:5)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);",
+    "replace": "          // What a whole burst really costs the rival from here. Up to its reach a bot holds every bullet on\n          // the cat, further out the spread and its slow hand waste more and more of them.\n          const held=Math.min(1,([0,52,95,125][lvl]||95)/d)**1.2;\n          const worth=CT.WEAPONS.alleySMG.shots*CT.smg.damage(d)*held;\n          const score=Math.min(worth,t.c.hp)+(t.c.hp<=worth*.85?25:0)-3+(P.pref.clawShotgun||0)\n            +(t.c.box?18:0)+(d<=(lvl>1?130:60)?(d<105?18:26)+this._mood(cat):0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);"
+  },
+  {
+    "find": "    reset() {\n      this.presented=null;",
+    "replace": "    // Up close the burst and two shells are worth about the same. Which one a cat likes better changes by turn.\n    _mood(cat) {return ((this.sim.turn.round*2+cat.id*3)%5-2)*4;}\n    reset() {\n      this.presented=null;"
+  },
+  {
+    "find": "const gain=[0,.50,.80,1][this._lvl()]||.8;",
+    "replace": "const gain=[0,.45,.65,.7][this._lvl()]||.65;"
+  },
+  {
+    "find": "this.t+([0,.27,.15,.08][this._lvl()]||.15);",
+    "replace": "this.t+([0,.27,.18,.15][this._lvl()]||.18);"
+  },
+  {
+    "find": "this.t+([0,.36,.19,.09][this._lvl()]||.19);",
+    "replace": "this.t+([0,.36,.24,.2][this._lvl()]||.24);"
+  },
+  {
+    "find": "!s._canUse(this.team, w)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {",
+    "replace": "!s._canUse(this.team, w)) return null;\n      // Only one utility per turn: with the water coming, keep it for the way out.\n      if (this._floodRisk(cat)) return null;\n      let best = null;\n      for (const e of ctx.enemies.slice(0, 3)) {"
+  },
+  {
+    "find": "        const dy = CT.angDiff(cat.yaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch;",
+    "replace": "        // Nobody steers against the own breath, a bot neither. It only sees when the sight is off.\n        const [swayYaw,swayPitch]=T.sway||[0,0];\n        const dy = CT.angDiff(cat.yaw-swayYaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch + swayPitch;"
+  },
+  {
+    "find": "             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95))return out;",
+    "replace": "             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95) || this._unsteady(cat,p,.95))return out;"
+  },
+  {
+    "find": "dy = CT.angDiff(cat.yaw, a.yaw), dp = a.pitch - cat.pitch;",
+    "replace": "sway = T.sway||[0,0],\n          dy = CT.angDiff(cat.yaw-sway[0], a.yaw), dp = a.pitch - cat.pitch + sway[1];"
+  },
+  {
+    "find": "        if(T.timer>3 && this.t-this.steadyAt<.6)return out;",
+    "replace": "        if(T.timer>3 && (this.t-this.steadyAt<.6 || this._unsteady(cat,p,.6)))return out;"
+  },
+  {
+    "find": "    reset() {\n      this.presented=null;",
+    "replace": "    // Waits for a quiet moment of the sight like a player, but only for so long. Beginners just shoot.\n    _unsteady(cat,p,rest) {\n      const {sway}=this.sim.turn,rival=this.sim.catById(p.tid),patience=[0,0,.7,1.6][this._lvl()]||0;\n      if(!sway || !rival || !CT.sway.guns.has(p.weapon) || this.t-this.steadyAt>rest+patience)return false;\n      return Math.hypot(...sway)*Math.hypot(rival.x-cat.x,rival.y-cat.y,rival.z-cat.z)>8;\n    }\n    reset() {\n      this.presented=null;"
+  },
+  {
+    "find": "chance=CT.clamp(11/(ny*d),.08,1);",
+    "replace": "chance=CT.clamp(11/((ny+CT.sway.calm*.6)*d),.08,1);"
+  },
+  {
+    "find": "const pHit=CT.clamp(10/(ny*d),.14,1)*CT.clamp(20/(ny*d),.45,1);",
+    "replace": "const wide=(ny+CT.sway.calm*.6)*d,pHit=CT.clamp(10/wide,.14,1)*CT.clamp(20/wide,.45,1);"
+  },
+  {
+    "find": "          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<178&&\n            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);",
+    "replace": "          const {royal}=CT.Arsenal;\n          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<royal.length+royal.radius+3&&\n            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<royal.radius+5);"
+  },
+  {
+    "find": "wave=CT.Arsenal.wave;\n      const low=sim.cats.filter(c=>wave.speed(c,sim.turn.waterLevel));",
+    "replace": "wave=CT.Arsenal.wave,sea=CT.Arsenal.wave.base(this.sim);\n      const low=sim.cats.filter(c=>wave.speed(c,sea));"
+  },
+  {
+    "find": "          const speed=wave.speed(c,sim.turn.waterLevel);",
+    "replace": "          const speed=wave.speed(c,sea);"
+  },
+  {
+    "find": "CAT_R = 10, WALK = 94,",
+    "replace": "CAT_R = 10, WALK = 63,"
   }
 ]

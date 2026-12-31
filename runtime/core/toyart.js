@@ -374,6 +374,26 @@
       loop(b,0,-6.2,.2,7.3,.8,plum);oval(b,0,-7.8,6.9,2,2,2,gold);oval(b,0,-8.8,8.3,.45,.95,.45,ink);
       for(let i=0;i<9;i++){const a=i*2.4,r=5.2*Math.sqrt((i+1)/10);oval(b,r*cos(a),-14.5+r*sin(a),4.3-.1*r*r*.3,.32,.32,.3,cold);}
     },
+    // The royal paw, front along +z: velvet sleeve, ermine cuff, four golden claws and a crown that never slips.
+    royalpaw(b){
+      const velvet=[.5,.09,.4],fur=[1,.95,.86];
+      pipe(b,[[0,2,-1.5],[0,11,-5],[0,24,-8]],[4.1,4.4,5.4],velvet);
+      loop(b,0,7.2,-3.6,4.4,1.45,milk,[-.35,0,0]);
+      for(let i=0;i<7;i++){const a=i*TAU/7;oval(b,5.7*cos(a),7.2+2*sin(a),-3.6+5.4*sin(a),.55,.8,.55,ink);}
+      oval(b,0,0,0,6.3,4,5.7,fur);
+      oval(b,0,-3.1,.4,3.2,1.1,2.7,pink);
+      for(let i=0;i<4;i++){
+        const x=(i-1.5)*3.3,z=4.7-Math.abs(i-1.5)*.7;
+        oval(b,x,-.5,z,1.95,2.4,2.8,fur);
+        pipe(b,[[x,-.3,z+1.9],[x,-.5,z+4.4],[x,-3.4,z+6.2]],[1.05,.86,.1],gold);
+      }
+      b.cylinder(2.7,3.1,1.7,gold,{pos:[0,3.6,.8],seg:10});
+      for(let i=0;i<5;i++){
+        const a=i*TAU/5+.3,x=2.8*cos(a),z=.8+2.8*sin(a);
+        b.cone(.95,2.6,gold,{pos:[x,5.2,z],seg:5});
+        oval(b,x,8,z,.55,.55,.55,i%2?rose:sky);
+      }
+    },
     nightpaw(b){
       const dusk=[.13,.1,.3],deep=[.07,.05,.18];
       pipe(b,[[0,2,-1],[0,12,-4],[0,26,-12]],[4.4,3.8,3.4],deep);
@@ -1179,6 +1199,9 @@
             if(x< -100||x>s.level.width+100||z< -100||z>s.level.depth+100)continue;
             const h=94+10*cos(i*2+now*6);
             draw('mist',[x,f.y+22,z],[43,h-18,46],[0,0,0],sky,.49,.21);
+            // On a high map the wall of water still stands in the sea.
+            const deep=f.y-18-s.turn.waterLevel;
+            if(deep>4)draw('mist',[x,f.y-18-deep*.5,z],[43,deep*.5+9,46],[0,0,0],sky,.4,.21);
             draw('mist',[x+14*f.dx,f.y+h,z+14*f.dz],[32,16,32],[0,i,0],cold,.74,.45);
             draw('mist',[x+29*f.dx,f.y+h-14,z+29*f.dz],13,[0,i,0],milk,.88,.48);
           }
@@ -1199,12 +1222,63 @@
           break;
         }
         case 'royalClaw':{
-          const q=CT.clamp((age-.45)/1.16,0,1),dist=(2*q-1)*r;
-          const x=f.x+dist*f.dx,z=f.z+dist*f.dz,y=max(s.turn.waterLevel,s.terrain.topAt(x,z));
-          draw('royalClaw',[x,y+18+max(0,.45-age)*220,z],4.6,[0,-Math.atan2(f.dz,f.dx),-.23],white,out,.23);
-          for(let i=-1;i<=1;i++){
-            const trail=dist-78*min(1,q*3);
-            view.fx.line([f.x+trail*f.dx-i*24*f.dz,y+4,f.z+trail*f.dz+i*24*f.dx],[x-i*24*f.dz,y+6,z+i*24*f.dx],gold,2.1,.075);
+          const royal=CT.Arsenal.royal,strokes=royal.strokes,last=strokes.at(-1),done=last.at+last.span;
+          // Along the lane and across it, on the ground that is there right now.
+          const lane=(d,side,up)=>{
+            const x=f.x+d*f.dx-side*f.dz,z=f.z+d*f.dz+side*f.dx;
+            return [x,max(s.turn.waterLevel,CT.Levels.surfaceAt(s,x,z))+up,z];
+          };
+          let k=strokes.findIndex(q=>age<q.at+q.span);
+          if(k<0)k=strokes.length;
+          const next=strokes[k],prev=strokes[k-1],way=next?.way??last.way,big=k>=strokes.length-1;
+          let dist,rise=0,pitch,turn=way,size=6.6;
+          if(!next){
+            // A job well done: the paw shakes off the dust and leaves upwards.
+            const u=CT.clamp((age-done)/royal.rest,0,1);
+            dist=r+26*smooth(0,.3,u);rise=26*smooth(0,.3,u)+430*smooth(.45,1,u);
+            pitch=-.35+.32*sin(age*34)*(1-smooth(.25,.5,u));size=8.8;
+          }else if(age>=next.at){
+            // The strike itself runs in step with the damage of the rules.
+            const u=(age-next.at)/next.span;
+            dist=way*(2*u-1)*r;pitch=.62-.5*u;size=big?8.8:6.6;
+            // The last blow comes up from below, to where the tossed cats are by now.
+            if(big){rise=34*sin(PI*u);pitch-=.45*sin(PI*u);}
+          }else{
+            // Wind-up. It drops in from the sky, turns on its heel, and rears up over the lane for the last blow.
+            const from=prev?prev.at+prev.span:0,u=(age-from)/(next.at-from),start=-way*r;
+            dist=prev?lerp(prev.way*r,start,smooth(0,.72,u)):start;
+            rise=prev?(big?128:46)*sin(PI*min(1,u*1.04))**.7:330*(1-smooth(0,.62,u));
+            pitch=.62-(big?1.75:1.25)*sin(PI*smooth(.05,1,u));
+            turn=prev&&prev.way!==way?cos(PI*(1-smooth(0,.6,u)))*way:way;
+            size=big?lerp(6.6,8.8,smooth(0,.7,u)):6.6*(prev?1:smooth(0,.3,u));
+            if(big)pitch+=.07*sin(age*70)*smooth(.5,.9,u);
+          }
+          const paw=lane(CT.clamp(dist,-r,r),0,0),yaw=Math.atan2(f.dx,f.dz)+Math.acos(CT.clamp(turn,-1,1));
+          paw[0]+=(dist-CT.clamp(dist,-r,r))*f.dx;paw[2]+=(dist-CT.clamp(dist,-r,r))*f.dz;paw[1]+=3.6*size+rise;
+          draw('royalpaw',paw,size,[pitch,yaw,0],white,1,.14);
+          view.illuminate(paw,big?150:95,[1.1,.72,.22]);
+          // The edge of the lane is where the paw really reaches. It shows until the first cats fly.
+          const warn=(.55+.3*sin(age*22))*(1-smooth(strokes[0].at,strokes[1].at,age)),step=low?44:26;
+          if(warn>.02)for(const side of [-1,1])for(let d=-r-20;d<r+20;d+=step)
+            segment(lane(d,side*royal.radius,4),lane(min(r+20,d+step*.62),side*royal.radius,4),1.3,gold,warn,.9);
+          // Every swipe leaves its three cuts glowing for a moment.
+          strokes.forEach((q,j)=>{
+            const t=age-q.at;
+            if(t<=0||t>q.span+.42)return;
+            const heavy=j===strokes.length-1,head=min(1,t/q.span),tail=smooth(q.span*.5,q.span+.42,t),pieces=low?3:7;
+            for(let c=-1;c<=1;c++)for(let i=0;i<pieces;i++){
+              const a=max(tail,i/pieces),b=min(head,(i+1)/pieces);
+              if(b<=a)continue;
+              const at=u=>lane(q.way*(2*u-1)*r,c*royal.groove,8+(heavy?20:12)*sin(PI*u));
+              segment(at(a),at(b),(heavy?3.4:2)*sin(PI*(i+.5)/pieces)+.5,c?gold:milk,.9*(1-tail),1.15);
+            }
+          });
+          // Coins and stars from the royal treasury for the last blow.
+          const cheer=age-done;
+          if(cheer>0&&cheer<.6)for(let i=0;i<(low?5:12);i++){
+            const b=i*2.4,v=50+i%5*19,q=lane(r*.72,0,14);
+            draw(i%3?'coin':'ratingstar',[q[0]+cos(b)*v*cheer,q[1]+(120+i%4*32)*cheer-240*cheer*cheer,q[2]+sin(b)*v*cheer],
+              i%3?3.2:1.3,[now*7+i,b+now*5,0],i%3?white:gold,1-smooth(.4,.6,cheer),.45);
           }
           break;
         }
@@ -1575,7 +1649,14 @@
         case 'hoover': {
           const inhale=age<.88, yaw=-Math.atan2(f.dz,f.dx);
           const p=[f.x+f.dx*21,f.y+6,f.z+f.dz*21];
-          draw('hoover',p,1.45,[0,yaw,0],white,out);
+          draw('hoover',p,1.45*(inhale?1+.28*smooth(.35,.88,age)+.05*sin(age*55):1-.22*Math.exp(-7*(age-.88))),[0,yaw,0],white,out);
+          // Full to the brim: the bag bulges, then everything comes out with a pop.
+          const pop=age-.88;
+          if(pop>0&&pop<.3){
+            const q=V.add(p,[f.dx*(16+90*pop),4,f.dz*(16+90*pop)]);
+            ring(q,10+190*pop,milk,1-pop/.3,1.2);
+            draw('aura',q,(9+60*pop),[0,0,0],sky,.5*(1-pop/.3),1);
+          }
           const swirl=inhale?r*(1-.5*age):80;
           draw('breeze',xyz(f,2),[swirl,swirl,swirl],[0,age*9,0],sky,.45*out,.69);
           for(let i=0;i<20;i++) {
@@ -1695,7 +1776,7 @@
         yaw:aim+(load?.95:ahead<130?1.95:1.2),elevation:load?.3:.62,until:view.clock+dt+.12};
     }else if(f.type==='tsunami'){
       // Ride along behind the crest, above the islands it runs around. It starts and ends far beyond the rim.
-      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/3.8-1),-reach,reach);
+      const reach=max(0,f.r-190), way=CT.clamp(f.r*(2*(state.time-f.start)/CT.Arsenal.wave.time(f.r)-1),-reach,reach);
       const x=f.x+f.dx*way, z=f.z+f.dz*way;
       // Rise before a cliff and sink slowly behind it. At the bare height of the ground the lens would leap at
       // every edge, and a hill behind the crest would get in between.

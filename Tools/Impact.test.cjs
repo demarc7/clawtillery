@@ -284,7 +284,8 @@ test('the lens rises over the edge behind a vac or a grenade instead of dropping
    s.activeTeam().ammo[weapon]=9;
    for(let i=0;i<40;i++)frame(1);
    frame(1,{inputs:[{key:'LeftMouseButton',down:true}]});
-   for(let i=0;i<hold;i++)frame(1);
+   // The holds were measured with a charge of 1.15 s. The same power needs the same share of it.
+   for(let i=0,ticks=Math.round(hold*CT.CHARGE_SECONDS/1.15);i<ticks;i++)frame(1);
    frame(1,{inputs:[{key:'LeftMouseButton',down:false}]});
    let shown=0,last=null;
    for(let i=0;i<240;i++) {

@@ -84,7 +84,7 @@ const UNUSED = {
   swap: 'unsuitable: only pays off with a plan for both places at once',
   yarnSwing: 'unsuitable: there is no flight preview for a rope as there is for jumps and the jetpack',
   plank: 'unsuitable: needs a building site and can block the own line of fire',
-  scratchDig: 'unsuitable: ends the turn without an attack',
+  scratchDig: 'unsuitable: needs a plan for where the tunnel comes out',
   kamikaze: 'unsuitable: always costs the own cat, with a wide blast around it',
 };
 test('audit: every weapon is either known to the planner or left out for a stated reason', t => {

@@ -8,6 +8,7 @@
  *         WASD walk relative to the camera; steer jet, rope and Tomcat Ace; aim while Q is held;
  *         pan the map. Q aim, SHIFT fine aim, E hold map, T toggle map, SPACE/ENTER jump (twice
  *         quickly = backflip), PERIOD backflip, arrows or Z/X/R/F turn and tilt, 1-5/B fuse,
+ *         While crates come down before a turn, SPACE, ENTER or BACKSPACE goes straight to that turn.
  *         H bounce, U fresh loot, C recenter, BACKSPACE cancel/detonate/end retreat,
  *         MOUSE2/TAB weapon menu, ESCAPE closes menu or map.
  *         {key:'MOUSE1',down:true,target:[x,y,z]}: always attach the world hit in game coordinates
@@ -51,6 +52,7 @@ const AIM = .0047775, SCOPED = .0033, FINE = .00065; // radians per mouse pixel
 const TURN = 2.4, PITCH = 1.3; // key rates in radians per second, same as in core/sim.js
 const KEY_GAIN = .3; // extra key speed while aiming, on top of the rate of the sim
 const FINE_KEY = .16; // share of the key rate that SHIFT leaves, same as in core/sim.js
+const SKIP = new Set(['SPACE', 'ENTER', 'BACKSPACE']); // cut the falling crates short, see CrateShow.cjs
 const LEAP = 8; // ticks a jump pressed in mid-air waits for the ground
 const ROLL = .2; // seconds before the end of aiming in which a press already means the next run
 const CAT_FIELDS = ['id', 'team', 'name', 'x', 'y', 'z', 'vx', 'vy', 'vz', 'hp', 'alive', 'yaw', 'pitch', 'state',
@@ -95,6 +97,7 @@ class Match {
         cpu: i >= players - bots ? botLevel : 0, owner: null}))});
     this.sensitivity = sensitivity;
     this.recap=new Recap();
+    this.pace = 1; // share of a tick, see Drama.cjs. Always 1 online
     this.record = null; // online host only: sees every tick and returns the input the sim receives
     this.paused = false;
     this.ai = new Map();
@@ -129,9 +132,10 @@ class Match {
       const brain = this.ai.get(team);
       if (this.onPlan && sim.turn.phase === 'aim' && (brain.stage === 'think' || brain.stage === 'rescue')) {
         const began = process.hrtime.bigint();
-        inp = brain.input(DT);
+        inp = brain.input(DT * this.pace);
         this.onPlan(this.turnKey, brain, Number(process.hrtime.bigint() - began) / 1e6);
-      } else inp = brain.input(DT);
+      } else inp = brain.input(DT * this.pace);
+      if (this.queue.some(a => a.a === 'skipShow')) inp = {...inp, actions: [{a: 'skipShow'}, ...(inp.actions ?? [])]};
       // Bots click and push in one tick. A jet that waits here was left behind by a player who dropped out.
       if (sim.turn.jetReady) inp = {...inp, actions: [{a: 'cancelCharge'}, ...(inp.actions ?? [])]};
     } else {
@@ -144,7 +148,7 @@ class Match {
       this._quicken(inp);
     }
     if (this.record) inp = this.record(inp);
-    sim.step(DT, inp);
+    sim.step(DT * this.pace, inp);
     this._afterTick();
     return this.recap.note(sim,sim.takeEvents());
   }
@@ -364,7 +368,8 @@ class Match {
   _align() {
     const c = this.sim.activeCat();
     if (!Number.isFinite(this.ui.cameraYaw) || !c) return;
-    this.look[0] = wrap(this.ui.cameraYaw - c.yaw - this._queuedTurn());
+    // The breath of the cat stays on top, a shot from the hip is no steadier than one with Q.
+    this.look[0] = wrap(this.ui.cameraYaw + (this.sim.turn.sway?.[0] || 0) - c.yaw - this._queuedTurn());
     this._flush();
   }
   _jump(a) {
@@ -461,6 +466,8 @@ class Match {
     if (this.down.has(k)) return false;
     this.down.add(k);
     if (this.paused) return false;
+    // Nobody owns this picture, so it can also be skipped before the turn of a bot.
+    if (sim.turn.show && SKIP.has(k)) { this.queue.push({a: 'skipShow'}); return true; }
     if (!this._human()) {
       // The robo-vac may still be detonated after control has ended.
       const vac = k === 'BACKSPACE' && sim.turn.phase === 'settle' && !this._isBot() && CT.activeVac(sim);

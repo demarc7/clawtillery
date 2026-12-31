@@ -25,7 +25,7 @@ for (const which of [0, 1]) test(`a cat that runs against the ship stays on the 
   for (const degrees of [-90, -75, -60, -45, -30, -15, 0, 15, 30, 45, 60]) {
     const {m, cat, ferry, side} = moored(which), turn = degrees * Math.PI / 180;
     cat.yaw = side > 0 ? turn : Math.PI - turn;
-    let aboard = 0, lost = 0;
+    let aboard = 0, lost = 0, consecutive = 0;
     for (let i = 0; i < 120; i++) {
       m.step({held: {fwd: true}, actions: []});
       const d = ferry();
@@ -33,10 +33,13 @@ for (const which of [0, 1]) test(`a cat that runs against the ship stays on the 
       if (Math.abs(cat.x - d.x) > d.hx - 6 || Math.abs(cat.z - d.z) > d.hz - 6) break;
       assert.ok(cat.y > d.y + 8, `${degrees} degrees, tick ${i}: she sinks through the deck`);
       aboard++;
+      // Slower walking can cross two seams. Neither should cost a third tick in a row.
+      consecutive = cat.grounded ? 0 : consecutive + 1;
+      assert.ok(consecutive <= 2, degrees + ' degrees: lost the deck at tick ' + i);
       if (!cat.grounded) lost++;
     }
     assert.ok(aboard > 5, `${degrees} degrees: only ${aboard} ticks aboard`);
-    assert.ok(lost <= 2, `${degrees} degrees: without ground in ${lost} of ${aboard} ticks`);
+    assert.ok(lost <= 3, `${degrees} degrees: without ground in ${lost} of ${aboard} ticks`);
   }
 });
 

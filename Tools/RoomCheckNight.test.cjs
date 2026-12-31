@@ -268,6 +268,9 @@ async function play(table,match) {
     const {team,catId}=sim.turn;
     if(n===0) {
       await use(table,match,'life');
+      // One utility per turn, on every computer. The crew gets a second one here to have more to compare.
+      assert.ok(table.every(p=>p.sim.turn.gear==='life'&&!p.sim._canUse(team,'hideBox')),'a second utility in the same turn');
+      await stage(table,match,s=>{delete s.turn.gear;});
       await use(table,match,'hideBox');
     } else if(n===1) {
       await use(table,match,'mintMist');

@@ -2,6 +2,23 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+Katzen laufen langsamer. Tippe die Sprungtaste zweimal innerhalb von
+0,4 Sekunden für einen Rückwärtssalto. Pro Zug kannst du ein Hilfsmittel
+und eine Waffe einsetzen. Umschalt beruhigt beim Zielen die Atmung.
+
+Acht Karten bieten mehr Platz. Der Tsunami folgt der Höhe des Geländes.
+Neue Kisten leuchten auf der Karte auf. In Hilfskisten findest du manchmal
+doppelten und selten dreifachen Schaden für den laufenden Zug.
+
+Lokal kannst du besondere Treffer noch einmal sehen. Drücke während der
+Wiederholung S zum Speichern oder die Leertaste zum Überspringen.
+Im Arsenal öffnet R deine Sammlung. X schaltet die Killcam aus oder ein.
+Online bleiben das Angriffstempo und der Zugablauf ohne Killcam erhalten.
+
+Für eine Online-Partie brauchen alle dieselbe Version.
+
+Aus der vorigen Version
+
 In der Artillerie startet jedes Team zusätzlich mit einer Winkekatze
 und einem Wellness-Schinken. Die Hinterhofprügelei bekommt Urschnurren
 und Platztausch. Die Vorräte in der Kampagne bleiben gleich.
@@ -15,9 +32,7 @@ Unter einem Sims kann die Katze zum Springen zurücktreten. Zielst du
 mit dem Kratztunnel über freiem Boden zu hoch, bekommst du einen Hinweis
 und kannst neu zielen. Vorrat und Zug bleiben erhalten.
 
-Für eine Online-Partie brauchen alle dieselbe Version.
-
-Aus der vorigen Version
+Weitere Änderungen
 
 Mit F2 wählst du das Regelwerk „Kistenwahn“. Du startest mit Wollrakete
 und Pfotenhieb. Bei automatischem Nachschub warten zwei Waffenkisten

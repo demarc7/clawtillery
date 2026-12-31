@@ -1,14 +1,14 @@
 'use strict';
 // Run with: node --test Tools/FootingNight.test.cjs
 // Cats at the rim of solid cover, on cover that loses its ground and at fresh holes in narrow walkways.
-// All places are real map coordinates, seed 476. One tick is 1/60 s, a walking cat covers 94/60 units in it.
+// All places are real map coordinates, seed 476. One tick is 1/60 s, a walking cat covers 63/60 units in it.
 // Edge contacts must use the rounded feet, for an approach from above and on foot.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 const {CT} = globalThis;
 
-const DT = 1 / 60, STRIDE = 94 / 60, CAT = 9;
+const DT = 1 / 60, STRIDE = 63 / 60, CAT = 9;
 const OVER = 8.5; // how far the middle of the cat is beyond the rim, just inside its own radius
 const REST = {vx: 0, vy: 0, vz: 0, pitch: 0, hp: 100, alive: true, state: 'idle', grounded: true, moved: false,
   wedged: false, wedgeT: 0, digT: 0, ice: 0, dizzy: 0, zoom: 0, box: false, charm: false, diving: false,

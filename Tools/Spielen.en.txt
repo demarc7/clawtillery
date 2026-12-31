@@ -82,6 +82,11 @@ disappear after four rounds. Now and then a Lucky Cat Crate drops, white
 with cat ears and a pink glow. It always holds something good. "Rare Crates"
 turns it off, and online the host decides.
 
+Utility crates sometimes hold double damage and, very rarely, triple damage. It
+works at once and only for this turn: everything your cat does counts several
+times and blasts get bigger. That includes hits on your own team. Falls count
+as usual. After your attack the crate brings its normal content.
+
 The Tab
 Choose the Harbor Pub and turn on "The Tab". This works in local free play
 matches and as host. The rule is off by default.
@@ -222,21 +227,38 @@ end. F6 or a new match through F2 ends the campaign.
 -ClawMission=1 to -ClawMission=32 starts a mission directly.
 
 Controls
-WASD moves the cat. Space jumps, and two quick presses in a row do a
-somersault. Turn the camera with the mouse. Hold Q to aim, and also hold
+WASD moves the cat. Space jumps forward. Two quick presses in a row turn
+that into a high backflip with very little steering. Turn the camera with the mouse. Hold Q to aim, and also hold
 Shift for fine adjustments. Hold the left mouse button to charge and
 release it to fire. Backspace cancels charging.
 For the Hairball Grenade and Catnip Cluster Bomb, 1 to 5 or B sets the fuse.
+The Alley Cat SMG wrenches the barrel up and sideways. Pull against it with the
+mouse during the burst. SMG and Claw Shotgun lose power with distance.
+With the Claw Shotgun, SMG, Sniper Rifle and Ice Cannon the cat breathes while
+aiming. The shot goes exactly where the crosshair is at that moment. It sways
+more after running and calms down after a second of standing still. Shift holds
+the breath for two and a half seconds.
 H switches the bounce between low, normal and high. Both apply to your team
 until you change them again. U equips a newly found weapon.
 Without a mouse, arrow left and right or Z and X turn the cat, R and F
 raise and lower the aim. C puts the camera back behind the cat.
 The minimap at the bottom right shows terrain, crates and the cats in their
 team colors. The golden ring marks the active cat.
+When crates drop after a turn, the camera briefly shows them. The turn clock
+does not run meanwhile. Space, Enter or Backspace skips this. New crates
+stand out on both maps for a few seconds. Only the team that picks up a
+crate gets to read what was in it. The overview draws all crates larger.
+After an attack, one line names the weapon and what it cost whom. In local
+matches the action runs a little slower meanwhile.
+On every map, the Tsunami reaches the cats on lower ground.
 E shows the overview. For targeted weapons, mark with the mouse and click.
 Tab or the right mouse button opens and closes the arsenal.
 On a new turn, "Ready" shows the weapons you can use. F or the switch at the
 top opens "All" with the reasons why individual weapons are locked.
+Weapons are at the top, the two "Utility" rows at the bottom are equipment.
+Each turn allows one utility and then one weapon. The weapon ends the turn,
+the utility does not. The Yarn Rope counts once, including re-hooks in the air.
+Races and training have no such limit.
 Arrow up and down change the group, left and right the weapon.
 The mouse wheel scrolls through all groups. Enter equips the marked weapon.
 Alternatively, move the mouse to the symbol you want and left-click.
@@ -246,6 +268,16 @@ currently unavailable. The description, stock and fuse times are on the right.
 Esc pauses, F2 opens match setup, F5 restarts,
 F6 immediately starts a match on a random map,
 M turns the music off and on again, End returns to the menu.
+
+Killcam
+After an outstanding hit, the scene plays again in slow motion before the
+next cat's turn. Space, Enter or a left click skips it, S saves it, and X
+turns the killcam off completely.
+With the arsenal open (Tab), R shows the saved scenes and X turns the killcam
+off and on again. Arrow left and right browse, Space returns to the match.
+The files are in the game folder under Saved\Killcam, usually 10 to 25 MB
+per scene. You can delete scenes you no longer want there. There is no
+killcam in online matches.
 
 Returning to the menu and quitting with End
 In a match, in the pause menu, after a victory or defeat and in the campaign,

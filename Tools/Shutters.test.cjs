@@ -8,9 +8,9 @@ test('the shutters of a house on B54 stay clear of the door between them',t=>{
  const h=new Host(dir);
  h.frame({width:1280,height:720,steps:0,inputs:[],quality:'low',init:{level:'b54',seed:841,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off'}});
  // Corners of everything drawn on the north wall of the house, in triangles of nine floats per vertex.
- const wall=[];
+ const wall=[],{X,Y,Z}=globalThis.CT.spread('b54'); // back from the wide field to the plan
  for(const {mesh:{data}} of h.scene.view.courtyard.root.children)for(let i=0;i<data.length;i+=27){
-   const at=[0,9,18].map(k=>[data[i+k],data[i+k+1],data[i+k+2],data[i+k+6],data[i+k+7],data[i+k+8]]);
+   const at=[0,9,18].map(k=>[X.from(data[i+k]),Y.from(data[i+k+1]),Z.from(data[i+k+2]),data[i+k+6],data[i+k+7],data[i+k+8]]);
    if(at.every(([x,y,z])=>x>270&&x<460&&y>200&&y<256&&z>580&&z<594))wall.push(at);
  }
  // The shutters are the only dark green on this wall. The lintel spans 326 to 406.

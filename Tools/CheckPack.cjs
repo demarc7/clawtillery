@@ -6,6 +6,8 @@ assert.ok(fs.statSync(path.join(root,'node','LICENSE')).size>1000);
 const {Host}=require(path.join(root,'Host.cjs'));
 const {loadVoices}=require(path.join(root,'Cast.cjs'));
 assert.equal(typeof require(path.join(root,'Report77.cjs')).sheet,'function');
+assert.equal(typeof require(path.join(root,'CrateShow.cjs')).CrateShow,'function');
+assert.equal(typeof require(path.join(root,'Killcam.cjs')).Killcam,'function');
 assert.deepEqual(Object.keys(require(path.join(root,'Hafen77.json'))).sort(),['h','r','t']);
 const cast=require(path.join(root,'VoiceBanks.json'));
 assert.equal(cast.banks.length,36);

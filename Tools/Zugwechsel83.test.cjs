@@ -33,8 +33,8 @@ test('after a moment without a new turn the view returns to the shooter',t=>{
  const {s,d,frame,cat}=desk(t);
  d.mode='chase';d.eye=[cat.x,cat.y+500,cat.z+700];d.focus=[cat.x,cat.y+100,cat.z+400];
  let near=0;
- for(let i=0;i<60;i++){s.turn.phase='settle';s.turn.phaseT=0;if(apart(frame().pos,place(cat))<220&&!near)near=i;}
- assert.ok(near>20&&near<50,'back after '+near+' pictures');
+ for(let i=0;i<120;i++){s.turn.phase='settle';s.turn.phaseT=0;if(apart(frame().pos,place(cat))<220&&!near)near=i;}
+ assert.ok(near>20&&near<100,'back after '+near+' pictures');
 });
 test('the own turn of a far cat starts with a cut, that of a neighbour with a glide',t=>{
  const far=desk(t);

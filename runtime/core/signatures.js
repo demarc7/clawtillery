@@ -109,6 +109,9 @@
     clawShotgun:'case',jetpack:'jet',laserMissile:'lock',yarnRocket:'spiral',blowDryer:'jet',chainTuna:'scatter',
     hoover:'drain',iceCannon:'scatter',flamethrower:'jet',magnet:'drain',nova:'spiral',royalClaw:'float',sniper:'slice',skip:'nap',
     ufo:'drain',disco:'scatter',luckyCat:'fall',swap:'spiral',purrwave:'drain',mamaHam:'fall',midnight:'spiral'};
+  const struck=new Set(['wool','slugger','purrwave','royalClaw','hoover','thunder','mamaHam','disco',
+    'iceCannon','sniper','ufo','tsunami','pawSwipe','blowDryer']);
+  const light=new Set(['pawSwipe','blowDryer']);
   function init(v){
     const low=v.quality==='low', maxParts=low?12:34;
     const mesh=new Mesh(), node=new Node('weapon signatures',mesh);
@@ -319,7 +322,7 @@
           if(f.type==='wool'||f.walking)trail(s,key,f.type,f.x,f.y+6,f.z,Math.atan2(f.dz,f.dx),s.low?.22:.13);
           break;
         case 'tsunami':{
-          const d=f.r*(2*age/3.8-1);
+          const d=f.r*(2*age/CT.Arsenal.wave.time(f.r)-1);
           trail(s,key,f.type,f.x+f.dx*d,f.y+20,f.z+f.dz*d,Math.atan2(f.dz,f.dx),.12);break;
         }
         case 'mintMist':case 'pickleRain':case 'dot':case 'thunder':case 'magnet':case 'nova':case 'ufo':case 'disco':case 'midnight':
@@ -353,6 +356,13 @@
           burst(s,'plank',e.x,e.y,e.z,0,'hit',6);
           if(e.kind==='gold'||e.kind==='epic'||e.kind==='lucky')burst(s,e.kind==='gold'?'royalClaw':'nova',e.x,e.y,e.z,0,'fire');
           break;
+        case 'dmg':{
+          // Blows without a blast throw their own confetti off the victim.
+          const id=state.turn?.weapon;
+          if((e.amount>=8||light.has(id))&&e.sourceId!=null&&e.sourceId===state.turn?.catId&&struck.has(id)&&!events.some(b=>b.e==='boom'))
+            burst(s,id,e.x,e.y-10,e.z,0,'hit',6);
+          break;
+        }
         case 'rope':burst(s,'yarnSwing',e.x,e.y,e.z,0,'hit');break;
         case 'teleport':burst(s,'teleport',e.x1,e.y1,e.z1,0,'hit',11);break;
         case 'build':if(e.cardboard)burst(s,'plank',e.x,e.y,e.z,0,'hit',12);break;

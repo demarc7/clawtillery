@@ -144,10 +144,12 @@ function lane(sim) {
   }
   return assert.fail('no free line of fire');
 }
+// A turn allows one utility. These tests are about the line, so every seat forgets the earlier one alike.
 async function arm(table,weapon,pose) {
   await agree(table,'before '+weapon);
   for(const {sim} of table) {
     assert.equal(sim.turn.phase,'aim');
+    delete sim.turn.gear;
     sim.turn.weapon=weapon;
     Object.assign(sim.activeCat(),pose??lane(sim));
   }

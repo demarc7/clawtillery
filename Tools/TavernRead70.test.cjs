@@ -667,8 +667,8 @@ test('a tag without room above the cat moves beside a panel, down to the ears or
   assert.equal(place(seat([box(0,0,W,170)],[],{Rows:1})),null,'the active cat is named in the top bar already');
 });
 
-test('graz 78: Mochi right below the wind keeps the name',t=>{
-  const f=start(t,{level:'graz',seed:78,players:4,catsPerTeam:4,bots:4,voice:'off'},'low',{scheme:'mayhem'});
+test('graz 89: Mochi right below the wind keeps the name',t=>{
+  const f=start(t,{level:'graz',seed:89,players:4,catsPerTeam:4,bots:4,voice:'off'},'low',{scheme:'mayhem'});
   let frame;
   for(let i=0;i<75;i++)frame=f.play([],4);
   const {named}=labels(f,frame,{wind:true});

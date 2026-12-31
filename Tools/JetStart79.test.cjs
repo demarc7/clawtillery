@@ -240,6 +240,10 @@ test('after a landing the next jet waits again, with an empty stock nothing gets
   near(c.fuel, TANK - TICK, 1e-9, 'gliding is free');
   assert.deepEqual([fires(glide), c.hp, m.sim.turn.phase, stock(m)], [[], 100, 'aim', STOCK - 1]);
 
+  // One utility per turn, so the second jet belongs to a later one.
+  click(m); run(m, 2);
+  assert.ok(!m.snapshot().turn.jetReady, 'a second utility in the same turn');
+  delete m.sim.turn.gear;
   click(m); run(m, 90);
   assert.deepEqual([c.grounded, stock(m)], [true, STOCK - 1], 'the second one waits as well');
   tap(m, 'SPACE');

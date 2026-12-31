@@ -18,7 +18,7 @@
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   const BUDGET_MS = 4;   // soft limit for hosts without a background worker
   let frameStart = 0, frameSpent = 0;
-  const CAT_R = 10, WALK = 94, STEP = 16, CROWN_R = 85, CROWN_Y = 75, FORT_R = 26;
+  const CAT_R = 10, WALK = 63, STEP = 16, CROWN_R = 85, CROWN_Y = 75, FORT_R = 26;
   const num = (v) => typeof v === 'number' && Number.isFinite(v);
   const live = c => !!c && c.alive && c.hp > 0;
   const okPos = (p) => !!p && num(p.x) && num(p.y) && num(p.z);
@@ -62,6 +62,14 @@
       out.actions.push({a:'aim',dyaw:dy*share,dpitch:dp*share});
       this.steadyAt=0;
       return false;
+    }
+    // Up close the burst and two shells are worth about the same. Which one a cat likes better changes by turn.
+    _mood(cat) {return ((this.sim.turn.round*2+cat.id*3)%5-2)*4;}
+    // Waits for a quiet moment of the sight like a player, but only for so long. Beginners just shoot.
+    _unsteady(cat,p,rest) {
+      const {sway}=this.sim.turn,rival=this.sim.catById(p.tid),patience=[0,0,.7,1.6][this._lvl()]||0;
+      if(!sway || !rival || !CT.sway.guns.has(p.weapon) || this.t-this.steadyAt>rest+patience)return false;
+      return Math.hypot(...sway)*Math.hypot(rival.x-cat.x,rival.y-cat.y,rival.z-cat.z)>8;
     }
     reset() {
       this.presented=null;this.steadyAt=0;this.showAt=0;
@@ -182,14 +190,16 @@
         if (p.fuse) out.actions.push({ a: 'fuse', v: p.fuse });
         // A novice takes a first sight, then makes one small correction.
         const adjust=p.sight && this.t<p.sight.until && T.timer>6;
-        const dy = CT.angDiff(cat.yaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch;
+        // Nobody steers against the own breath, a bot neither. It only sees when the sight is off.
+        const [swayYaw,swayPitch]=T.sway||[0,0];
+        const dy = CT.angDiff(cat.yaw-swayYaw, p.yaw+(adjust?p.sight.yaw:0)), dp = p.pitch - cat.pitch + swayPitch;
         const urgent=T.timer<=5;
         if(!this._lineUp(out,dy,dp,dt,urgent))return out;
         if(!this.steadyAt)this.steadyAt=this.t;
         if(!urgent){
           const beat=((T.round+this.team*3)%5)*.11;
           if(adjust || this.t<4.2+beat || this.t-this.showAt<2.1 ||
-             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95))return out;
+             this.t-this.steadyAt<(p.weapon==='skip'?.42:.95) || this._unsteady(cat,p,.95))return out;
         }
         if (!cat.grounded && this.airT < 2) { this.airT += dt; return out; } // let a walk/jump land first
         // A moving waterline or a collapsing prop can invalidate a pending marker.
@@ -210,7 +220,7 @@
           if(p.weapon==='teleport')this.portUsed=true;
           this.stage='landing';this.waitPort=0;return out;
         }
-        if(p.weapon==='alleySMG')this.trackAt=this.t+([0,.36,.19,.09][this._lvl()]||.19);
+        if(p.weapon==='alleySMG')this.trackAt=this.t+([0,.36,.24,.2][this._lvl()]||.24);
         this.fireT = this.t; this.stage = 'charge'; return out;
       }
       if(T.weapon==='alleySMG' && T.shots && p.weapon==='alleySMG'){
@@ -220,9 +230,9 @@
           // Corrections arrive between bullets. Beginners retain some of their
           // original aiming error, especially at the far end of the lane.
           const yaw=Math.atan2(dz,dx),pitch=Math.atan2(target.y-cat.y-4,Math.hypot(dx,dz));
-          const gain=[0,.50,.80,1][this._lvl()]||.8;
+          const gain=[0,.45,.65,.7][this._lvl()]||.65;
           out.actions.push({a:'aim',dyaw:CT.clamp(CT.angDiff(cat.yaw,yaw)*gain,-.065,.065),dpitch:CT.clamp((pitch-cat.pitch)*gain,-.06,.06)});
-          this.trackAt=this.t+([0,.27,.15,.08][this._lvl()]||.15);
+          this.trackAt=this.t+([0,.27,.18,.15][this._lvl()]||.18);
         }
         return out;
       }
@@ -240,10 +250,11 @@
         const since = this.t - this.shot1T, tc = p.tid != null ? sim.catById(p.tid) : null;
         if (since < (T.timer>3?1.25:.5) || (live(tc) && !tc.grounded && since < 2.4 && T.timer>3)) return out; // let the target land
         if (!this.aim2) { this.aim2 = this._reaim(cat, p); this.steadyAt=0; }
-        const a = this.aim2, dy = CT.angDiff(cat.yaw, a.yaw), dp = a.pitch - cat.pitch;
+        const a = this.aim2, sway = T.sway||[0,0],
+          dy = CT.angDiff(cat.yaw-sway[0], a.yaw), dp = a.pitch - cat.pitch + sway[1];
         if(!this._lineUp(out,dy,dp,dt,T.timer<=3))return out;
         if(!this.steadyAt)this.steadyAt=this.t;
-        if(T.timer>3 && this.t-this.steadyAt<.6)return out;
+        if(T.timer>3 && (this.t-this.steadyAt<.6 || this._unsteady(cat,p,.6)))return out;
         // The same last look for shell two, along the very line it will take. It
         // has to be fired, so turn away instead of waiting for the clock.
         if(a.exact)out.actions.push({a:'aim',dyaw:dy,dpitch:dp});
@@ -452,6 +463,9 @@
     // Expected value of a blast including landing and water risks.
     // skip: id of a cat that will have walked away (placed charges).
     _evalBoom(ctx, bx, by, bz, r, dmg, skip, catImpulse=1, direct) {
+      // Double damage reaches further and hurts the own cats just as much.
+      const boost=CT.boost.of(this.sim,ctx.cat.id);
+      if(boost>1)r*=CT.boost.reach[boost];
       const P = ctx.P, g = ctx.g;
       let gain = 0, loss = 0, hits = 0;
       for (const c of this.sim.cats) {
@@ -464,8 +478,8 @@
         const vertical=impulse*up/Math.sqrt(Math.max(.001,1-dy*dy+up*up));
         // Flat-ground estimate only. A cliff or a crater can change the landing.
         const fall=Math.max(0,Math.round((vertical-428)/5));
-        const splash=direct ? dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1)) : dmg;
-        const amt=Math.min(c.hp,(c.box?0:direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15)))+fall),kill=amt>=c.hp;
+        const splash=direct ? dmg*(1-17/23*CT.shellFade(direct.dist)) : dmg;
+        const amt=Math.min(c.hp,(c.box?0:boost*(direct?.hitCat===c?direct.directDamage:Math.round(splash*Math.min(1,f*1.15))))+fall),kill=amt>=c.hp;
         const drown = Math.min(1, impulse / 400 * this._risk(ctx, c, bx, bz) * 1.6);
         const zone = g && this._inZone(c, g) ? f : 0;
         if (c.id === ctx.cat.id) loss += amt * 2.5 + (kill ? 300 : 0) + drown * 150 + zone * 20;
@@ -506,9 +520,10 @@
       const power=Math.round(p.power*ticks)/ticks;
       const r=this.sim.traceShot(cat,p.weapon,p.yaw,p.pitch,power,p.fuse,p.target);
       if(r.result!=='boom')return false;
-      const radius=this._boomOf(p.weapon)[0]+6;
-      return this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&
-        Math.hypot(f.x-r.x,f.y-r.y,f.z-r.z)<radius);
+      const radius=this._boomOf(p.weapon)[0]+6,near=(d,reach)=>this.sim.cats.some(f=>f.alive && this._ally(f.team,cat.team) &&
+        Math.hypot(f.x-r.x-d*Math.cos(p.yaw),f.y-r.y,f.z-r.z-d*Math.sin(p.yaw))<reach);
+      // The chain runs on behind its impact, three blasts of 35.
+      return near(0,radius) || p.weapon==='chainTuna' && [35,70,105].some(d=>near(d,41));
     }
     _finish(best) {
       const [ny, np] = NOISE[this._lvl()] || NOISE[2], p = Object.assign({}, best);
@@ -524,11 +539,12 @@
       if(p.weapon==='clawShotgun')p.line=[best.yaw,best.pitch]; // the sight without the error
       // A poor release can clip the lip directly in front of the barrel.
       // Check safety only, not whether the imperfect shot will hit the enemy.
-      if(p.weapon==='yarnRocket'||p.weapon==='hairball'){
+      if(p.weapon==='yarnRocket'||p.weapon==='hairball'||p.weapon==='chainTuna'){
         const cat=this.sim.activeCat();
         if(cat && this._blastNearFriend(cat,p)){
           const raised={...p,pitch:Math.min(1.45,p.pitch+.13)};
-          if(!this._blastNearFriend(cat,raised))p.pitch=raised.pitch;
+          // A higher chain only starts further on. The clean throw is the better way out.
+          if(p.weapon!=='chainTuna' && !this._blastNearFriend(cat,raised))p.pitch=raised.pitch;
           else if(!this._blastNearFriend(cat,best)){
             p.pitch=best.pitch;p.yaw=best.yaw;p.power=best.power;
           }
@@ -1266,6 +1282,8 @@
     _mistPlan(ctx) {
       const s = this.sim, { cat, P } = ctx, w = 'mintMist';
       if (cat.mintRound === s.turn.round || s.turn.shots || s.turn.timer < 16 || !s._canUse(this.team, w)) return null;
+      // Only one utility per turn: with the water coming, keep it for the way out.
+      if (this._floodRisk(cat)) return null;
       let best = null;
       for (const e of ctx.enemies.slice(0, 3)) {
         if (Math.hypot(e.x - cat.x, e.y - cat.y, e.z - cat.z) < 190) continue;
@@ -1393,8 +1411,8 @@
     *_wavePlan(ctx,consider) {
       // The wave sweeps the whole board. Changing the heading changes the
       // push, but cannot spare a low teammate, including a co-op partner.
-      const {cat}=ctx,sim=this.sim,wave=CT.Arsenal.wave;
-      const low=sim.cats.filter(c=>wave.speed(c,sim.turn.waterLevel));
+      const {cat}=ctx,sim=this.sim,wave=CT.Arsenal.wave,sea=CT.Arsenal.wave.base(this.sim);
+      const low=sim.cats.filter(c=>wave.speed(c,sea));
       if(!low.length || low.some(c=>this._ally(c.team,cat.team)))return;
       const target=low.reduce((a,b)=>a.hp<=b.hp?a:b);
       const base=Math.atan2(target.z-cat.z,target.x-cat.x);
@@ -1402,7 +1420,7 @@
         const yaw=base+i*Math.PI/4,dx=Math.cos(yaw),dz=Math.sin(yaw);
         let score=0;
         for(const c of low){
-          const speed=wave.speed(c,sim.turn.waterLevel);
+          const speed=wave.speed(c,sea);
           const fatal=!c.box && c.hp<=wave.damage && !sim.openingGuard(c);
           const wet=!fatal && this._flight(c.x,c.y,c.z,dx*speed,wave.lift,dz*speed)==='water';
           if(!c.box)score+=Math.min(wave.damage,c.hp);
@@ -1754,15 +1772,15 @@
         const direct=t.kind==='cat'?hit.hitCat===t.c:hit.solid&&Math.hypot(hit.x-t.x,hit.y-t.y,hit.z-t.z)<FORT_R+14;
         const goal={yaw,pitch,power:1,tid:t.c?.id??null,tpos:[t.x,t.y,t.z],boom:[hit.x,hit.y,hit.z]};
         if(direct && t.c){
-          const rival=t.c, chance=CT.clamp(11/(ny*d),.08,1);
+          const rival=t.c, chance=CT.clamp(11/((ny+CT.sway.calm*.6)*d),.08,1);
           const expected=dmg=>chance*(Math.min(dmg,rival.hp)+(rival.hp<=dmg?29:0));
-          if(rifle)consider({...goal,weapon:'sniper',miss:0,score:expected(48)-5+(this.persona==='sniper'?8:0)});
+          if(rifle)consider({...goal,weapon:'sniper',miss:0,score:expected(35)-5+(this.persona==='sniper'?8:0)});
           if(d<=490&&can('iceCannon'))consider({...goal,weapon:'iceCannon',miss:0,score:expected(24)+(rival.ice?0:6)});
         }
         if(can('clawShotgun') && d<=this._reach(420) && !hit.risk && !this._shellCost(ctx,hit)) {
           if(direct) {
             // A direct shot has to intersect a ten-unit target in two axes.
-            const pHit=CT.clamp(10/(ny*d),.14,1)*CT.clamp(20/(ny*d),.45,1);
+            const wide=(ny+CT.sway.calm*.6)*d,pHit=CT.clamp(10/wide,.14,1)*CT.clamp(20/wide,.45,1);
             const ev=this._evalBoom(ctx,hit.x,hit.y,hit.z,15,22,undefined,1,hit);
             // The first blast strips boxes and can throw cats off a ledge.
             // A second clean shot is more reliable than a long arcing charge.
@@ -1775,9 +1793,12 @@
           }
         }
         if(can('alleySMG') && direct && t.c && d<=360){
-          const chance=CT.clamp(1.22-ny*d/22,.22,1);
-          const score=(Math.min(45,t.c.hp)+(t.c.hp<=35?25:0))*chance-3+(P.pref.clawShotgun||0)
-            +(t.c.box?18:0)+(d<150?17:d<265?11:5)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
+          // What a whole burst really costs the rival from here. Up to its reach a bot holds every bullet on
+          // the cat, further out the spread and its slow hand waste more and more of them.
+          const held=Math.min(1,([0,52,95,125][lvl]||95)/d)**1.2;
+          const worth=CT.WEAPONS.alleySMG.shots*CT.smg.damage(d)*held;
+          const score=Math.min(worth,t.c.hp)+(t.c.hp<=worth*.85?25:0)-3+(P.pref.clawShotgun||0)
+            +(t.c.box?18:0)+(d<=(lvl>1?130:60)?(d<105?18:26)+this._mood(cat):0)+(sim.turn.wind.some(v=>Math.abs(v)>.65)?4:0);
           consider({...goal,weapon:'alleySMG',miss:0,score});
         }
         yield;
@@ -1823,8 +1844,9 @@
         if(can('nova')&&d>155 && this._evalBoom(ctx,t.x,t.y,t.z,148,48).loss===0)
           consider({...goal,weapon:'nova',target:goal.boom,score:67});
         if(can('royalClaw')&&d>180&&Math.abs(t.y-sim.terrain.topAt(t.x,t.z))<27){
-          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<178&&
-            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<48);
+          const {royal}=CT.Arsenal;
+          const line=sim.cats.filter(v=>v.alive&&Math.abs((v.x-t.x)*Math.cos(yaw)+(v.z-t.z)*Math.sin(yaw))<royal.length+royal.radius+3&&
+            Math.abs((v.z-t.z)*Math.cos(yaw)-(v.x-t.x)*Math.sin(yaw))<royal.radius+5);
           if(!line.some(v=>this._ally(v.team,cat.team)))
             consider({...goal,weapon:'royalClaw',target:goal.boom,score:55+Math.max(0,line.length-1)*32});
         }

@@ -1,7 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
+const {Drama}=require('./Drama.cjs');
 const {Scene}=require('./Scene.cjs');
 const {Match}=require('./Match.cjs');
+const {Killcam}=require('./Killcam.cjs');
 require('./core/campaign.js');
 const readline=require('node:readline');
 
@@ -117,27 +119,29 @@ function cueOf(e) {
       if(e.r<BULLET_CRATER)return null;
       return e.r>=HEAVY_CRATER?['heavy',1]:['blast',e.r<32?.55:.75];
     case 'splash':return ['splash',e.big?.7:.4];
-    case 'bounce':return ['bounce',.45];
+    case 'bounce':return e.big?['blast',.75]:['bounce',.45];
     case 'pickup':return ['pickup',.6];
     case 'jump':return ['jump',.3];
     case 'land':return ['land',e.hard?.7:.35];
+    case 'crateLand':return ['land',['epic','gold','lucky'].includes(e.kind)?1:.8];
     case 'build':return ['crack',.5];
     default:return null;
   }
 }
 
+// Weapons on top, one ends the turn. The utilities stand below in rows of their own, one per turn on top of the weapon.
 const MENU_ROWS=[
   ['Schusswaffen','yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave'],
-  ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm'],
-  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat'],
-  ['Nahkampf','pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco'],
+  ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm mouseTrap'],
+  ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat mamaHam'],
+  ['Nahkampf','pawSwipe slugger blowDryer hoover wool kamikaze disco'],
   ['Fernangriffe','fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight'],
-  ['Bewegung','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
-  ['Spezial','mouseTrap plank hideBox deflector magnet life skip mamaHam']
+  ['Utility: Reise','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
+  ['Utility: Schutz','hideBox deflector magnet life plank mintMist skip']
 ].map(([name,ids])=>({name,ids:ids.split(' ')}));
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
-const MENU_TRAVEL={x:72,y:64},MENU_EDGE=.01;
+const MENU_TRAVEL={x:50,y:44},MENU_EDGE=.01;
 // The switch "Bereit / Alle" sits above the grid. The pointer has to push this far (in rows) beyond the upper
 // edge to reach it, so a small overshoot still ends on a weapon.
 const MENU_FILTER='f',MENU_LIFT={on:.35,most:.7};
@@ -147,7 +151,7 @@ const fuseOf=(id,{fixedFuse,fuse})=>id==='tunaTnt'?5:fixedFuse>0?Math.round(fixe
 // [most damage to one cat, radius] for the card of a weapon. Blasts and shared rules are read from the core.
 // Only numbers the core keeps inside its functions are repeated, Tools/Ready72.test.cjs compares them with it.
 // The paw is missing on purpose, the card already names its reach and damage.
-const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,disco,lucky,purr,mama,midnight}})=>{
+const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,disco,lucky,purr,mama,midnight,royal}})=>{
   const more=(id,n,lp)=>[`bis ${W[id].boom[1]} + ${n} × ${lp}`,W[id].boom[0]],swing=power=>batStrike(0,0,power).damage;
   return {
     ...Object.fromEntries(Object.entries(W).filter(([,w])=>w.boom).map(([id,{boom:[r,lp]}])=>[id,[`bis ${lp}`,r]])),
@@ -155,12 +159,12 @@ const WEAPON_FORCE=(({WEAPONS:W,PROJ:P,Arsenal:{flame,wave,batStrike,abduction,d
     sardineSwarm:more('sardineSwarm',5,P.sprat.boom[1]),chainTuna:more('chainTuna',3,20),
     litter:[more('litter',4,6)[0],76], // the cloud reaches further than the blast
     fishStrike:[`bis 5 × ${P.fish.boom[1]}`,P.fish.boom[0]],
-    clawShotgun:[`bis ${W.clawShotgun.shots} × 23`,W.clawShotgun.boom[0]],alleySMG:[`${W.alleySMG.shots} × 5`],
-    flamethrower:[`${flame.pulses} × ${flame.damage}`],sniper:['48'],iceCannon:['24'],
+    clawShotgun:[`bis ${W.clawShotgun.shots} × 23`,W.clawShotgun.boom[0]],alleySMG:[`bis ${W.alleySMG.shots} × 5`],
+    flamethrower:[`${flame.pulses} × ${flame.damage}`],sniper:['35'],iceCannon:['24'],
     slugger:[`${swing(0)}–${swing(1)}`],blowDryer:[`${CT.gustStrike({},0,[0,0,0]).damage}`],
     hoover:['14',200],wool:['26',33],kamikaze:['bis 92',88],hound:['bis 46',54],trojan:['bis 50',51],
     sunbeam:['35',30],bigPaw:['bis 43',78],thunder:['35 / 21 / 12',87],meteorStorm:['bis 7 × 38',45],
-    tsunami:[`${wave.damage}`],nova:['bis 53',70],royalClaw:['49',43],
+    tsunami:[`${wave.damage}`],nova:['bis 53',70],royalClaw:[royal.strokes.map(({damage})=>damage).join(' + '),royal.radius],
     purrwave:[`${purr.damage}`,purr.radius],mamaHam:[`bis ${mama.most*mama.damage+mama.slipper}`,mama.radius],
     midnight:[`bis ${midnight.damage+midnight.claw}`,midnight.radius],
     ufo:['',abduction.radius],disco:[`${disco.damage}`,disco.radius],luckyCat:[`bis ${lucky.stomps} × ${lucky.damage}`,lucky.radius],
@@ -175,7 +179,7 @@ function lockReason(sim,id) {
   const {cfg,turn:{team,round}}=sim,crew=sim.teams[team],opens=CT.unlockRound(sim,id);
   if(!crew||sim._canUse(team,id))return null;
   if(crew.ammo[id]!==0)return round<opens?[`Runde ${opens}`,`Ab Runde ${opens} einsatzbereit`]
-    :['1 pro Zug',id==='swap'?'Nur ein Platztausch pro Zug':'Nur eine Minzwolke pro Zug'];
+    :['1 pro Zug',sim.turn.gear&&CT.WEAPONS[id].utility?'Nur eine Utility pro Zug':id==='swap'?'Nur ein Platztausch pro Zug':'Nur eine Minzwolke pro Zug'];
   const start=crew.setAmmo?.[id],[type,crate]=Object.entries(CT.SUPPLIES).find(([key,{items}])=>items&&CT.supplyItems(sim,key).includes(id))||[];
   const allowed=type==='gold'?!cfg.ammo&&!cfg.teams.some(t=>t.ammo)&&GOLD_SCHEMES.includes(cfg.scheme)
     :crew.scavenge||crew.finds||start!==0;
@@ -244,9 +248,18 @@ function pawMeets(match,hidden) {
 }
 
 // "Die Zeche", see CT.Bill in core/rules.js. Everything here only reads the match.
+// Colours of the small map as red, green, blue: open sea first, then ever closer to the land, and the land by height.
+const SEA=[[17,58,84],[20,70,98],[25,86,114],[33,106,132],[52,134,154]],SAND=[222,200,146];
+const LAND=[[126,168,84],[98,150,78],[128,142,82],[158,138,100],[186,166,136],[226,216,196]];
+// Messages that only comment what is on the screen anyway, or explain keys. The training mission has its own coach.
+const CHATTER=new Set(['Fische im Anflug!','Der Sonnenstrahl kommt …','Saugroboter gestartet!','Fauch-Jet abgelegt.',
+  'Schub verbraucht!','Volltreffer!',
+  'Psst! Ein Pfotenhieb schnalzt den Bierdeckel über die Bar.']);
+const SMALLTALK=/ gräbt wie verrückt!$| macht ein Nickerchen\. Zzz…$| · Mir is fad\. Immer des Gleiche!$/;
 const NEWS=168; // ticks a message of the rules stays, as long as the coach of mission 1 repeats a refusal
 // H changes how high a grenade jumps, see restitution in core/sim.js. No other part of the screen shows it.
 const JUMPS=['flach','normal','hoch'];
+const CRATE_NEWS=9; // seconds a fallen crate stands out on the maps
 const BILL_NOTE=300,BILL_LEAST=120; // ticks a line stays, and the least that is worth starting it for
 // What a step of the bill means and what the landlord says to it. The fact comes first, so a
 // narrow screen can only ever cut off the quote. '' ends the line on screen.
@@ -288,6 +301,7 @@ function billView(sim,bill,cats) {
 class Host {
   static menuWidth(row) {return MENU_ROWS[row]?.ids.length||0;}
   constructor(cache){
+    this.seat=null; // online: the only team this screen plays, see mayRead
     this.cache=cache;this.remote=null; // remote: screen size of the online player in control
     // The arsenal opens with the usable weapons only. menuAll shows all of them until the turn ends,
     // lift is how far the pointer has left the grid towards the switch.
@@ -337,11 +351,12 @@ class Host {
     // Only -ClawFaceTest=voice asks for this one fixed clip. An empty string reports it as missing.
     this.probeClip=faceProbe===true&&!familyOnly?loadVoices('at')?.get('v0_0')?.data||'':null;
     this.cast=new Cast(voice,{mixVoices,onlyMyLanguage,tipsy,...(familyOnly===true?{familyOnly:true}:{})},level,seed,match.sim.cats,index);
-    this.reply=null;this.lone=new Set();this.ending=null;
+    this.reply=null;this.lone=new Set();this.ending=null;this.deed=null;this.toldAt=undefined;this.drama=new Drama();
     this.clips=this.cast.base;this.spoken=new Map();this.lines=new Map();
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
     this.billNote=null;this.billTold=new Set();this.heardPier=false;this.news=null;this.jumpSeen=null;
+    this.killcam=new Killcam(this);
   }
   // Coach once per skill. Local presentation only, never advances the game or its random streams.
   coach() {
@@ -369,6 +384,7 @@ class Host {
     return tips.charged?'':'Linke Maustaste halten und zum Feuern loslassen.';
   }
   input(msg) {
+    if(this.killcam?.key(msg))return;
     if(msg.down||msg.wheel||msg.dx||msg.dy||msg.clear||msg.pause)this.releaseLens=true;
     const typed=String(msg.key).toLowerCase();
     const key=['Left','Right','Up','Down','Enter','LeftMouseButton'].find(k=>k.toLowerCase()===typed);
@@ -398,7 +414,7 @@ class Host {
       const c=this.remote||v.renderer.canvas;
       // Raw deltas are independent of display resolution. Use a constant
       // vertical span, including on a guest's differently shaped screen.
-      const speed=m.sensitivity*(m.keys.has('SHIFT')?.28:1)/900;
+      const speed=m.sensitivity*(m.keys.has('SHIFT')?.28:1)/640;
       this.px=CT.clamp(this.px+(msg.dx||0)*speed*c.height/c.width,0,1);
       this.py=CT.clamp(this.py+(msg.dy||0)*speed,0,1);return;
     }
@@ -483,10 +499,18 @@ class Host {
   // Local rendering only. Never send the chart or hidden crate contents over the network.
   chart(){
     const {terrain:t,turn,objs,time}=this.match.sim,water=Math.round(turn.waterLevel);
-    const supplies=[];
-    for(const o of objs)if(o.kind==='crate'&&!o.dead&&!o.trig)supplies.push(o.x,o.z);
-    const rev=t.version+'/'+water;
-    if(this.lastChart===rev||time<this.nextChart)return {supplies};
+    const supplies=[],field=[(t.nx-1)*t.C,(t.nz-1)*t.C]; // what the picture covers, maps differ in size
+    // crates is the same for the big map: x, y, z and how new it is, from 1 down to 0. Never what is inside.
+    const crates=[];
+    for(const o of objs)if(o.kind==='crate'&&!o.dead&&!o.trig){
+      supplies.push(o.x,o.z);
+      crates.push(o.x,o.y,o.z,o.at===undefined?0:CT.clamp(1-(time-o.at)/CRATE_NEWS,0,1));
+    }
+    // The client up to release 20261230 places supplies on a field of 1600 units. Wider maps go without them there.
+    const wide=field[0]>1640||field[1]>1640;
+    if(wide)supplies.length=0;
+    const rev=t.version+'/'+water+(wide?'/'+crates.map((v,i)=>i%2||i%4>2?'':Math.round(v/20)).join():'');
+    if(this.lastChart===rev||time<this.nextChart)return {supplies,crates,field};
     this.lastChart=rev;this.nextChart=time+.30;
     const N=112,heights=new Int16Array(N*N),chart=Buffer.alloc(N*N*4);
     for(let z=0,k=0;z<N;z++){
@@ -498,18 +522,41 @@ class Host {
         heights[k]=Math.max(0,y*t.C-water);
       }
     }
+    // A relief: sand, meadow, woods, rock and roofs by height, light from the north-west, a line every so many metres.
+    let peak=60;
+    for(const y of heights)if(y>peak)peak=y;
+    const rung=Math.max(24,peak/7);
+    // How near the land is, for the shallow water around it.
+    const near=new Uint8Array(N*N);
+    for(let ring=4;ring>0;ring--)for(let k=0;k<N*N;k++){
+      if(heights[k]||near[k])continue;
+      const x=k%N,wet=(i,ok)=>ok&&(ring===4?heights[i]>0:near[i]===ring+1);
+      if(wet(k-1,x>0)||wet(k+1,x<N-1)||wet(k-N,k>=N)||wet(k+N,k<N*N-N))near[k]=ring;
+    }
     for(let k=0;k<N*N;k++){
-      const h=heights[k],left=k%N?heights[k-1]:0,right=(k+1)%N?heights[k+1]:0;
-      const back=heights[k-N]||0,front=heights[k+N]||0;
-      const shore=!left||!right||!front||!back;
-      const light=CT.clamp((h-left+h-back)*.28,-17,19)+Math.min(42,h*.22);
-      const foam=(left||right||front||back)?13:0;
-      chart[4*k]=h?(shore?134:99+light):66+foam;
-      chart[4*k+1]=h?(shore?157:88+light):40+foam;
-      chart[4*k+2]=h?(shore?105:45+light):22+foam;
+      const h=heights[k],x=k%N;
+      let tint=SEA[near[k]];
+      if(h){
+        const west=x?heights[k-1]:h,north=k>=N?heights[k-N]:h,east=x<N-1?heights[k+1]:h,south=k<N*N-N?heights[k+N]:h;
+        const u=h/peak*(LAND.length-1),i=Math.min(LAND.length-2,Math.floor(u)),shore=!west||!north||!east||!south;
+        const light=CT.clamp(1+(h-west+h-north)*.011,.62,1.32);
+        const line=Math.floor(h/rung)>Math.floor(Math.min(west,north,east,south)/rung)?.8:1;
+        tint=LAND[i].map((c,j)=>CT.clamp((shore?SAND[j]:c+(LAND[i+1][j]-c)*(u-i))*light*(shore?1:line),0,255));
+      }
+      for(let j=0;j<3;j++)chart[4*k+j]=tint[2-j];
       chart[4*k+3]=255;
     }
-    return {supplies,chart:chart.toString('base64')};
+    // On a wide map a crate gets its own mark in the picture, at the place where it really is.
+    if(wide)for(let i=0;i<crates.length;i+=4){
+      const X=Math.round(crates[i]/field[0]*N-.5),Z=Math.round(crates[i+2]/field[1]*N-.5);
+      for(let z=-3;z<=3;z++)for(let x=-3;x<=3;x++){
+        const a=X+x,b=Z+z;
+        if(a<0||b<0||a>=N||b>=N)continue;
+        const rim=Math.max(Math.abs(x),Math.abs(z))===3,band=!x||!z,tint=rim?[24,16,12]:band?[255,246,205]:[255,176,38];
+        for(let j=0;j<3;j++)chart[4*(a+b*N)+j]=tint[2-j];
+      }
+    }
+    return {supplies,crates,field,chart:chart.toString('base64')};
   }
   // row and col of an entry are its fixed place in the full view and never change. arsenalView goes with them,
   // in the order of the entries: slots is the column in the packed view (-1: not on screen), why the word on a slot.
@@ -748,8 +795,10 @@ class Host {
   }
   // The last message of the rules, or ''. The HUD draws it as frame.notice. Without it a refused click, an empty
   // weapon or a crate says nothing at all. mine: this screen controls the cat. Refusals and hints are only
-  // for that player. What a cat finds and what a new turn brings (tide, balcony paw) is news for everybody.
-  newsLine(events,passed,mine) {
+  // for that player. What a new turn brings (tide, balcony paw) is news for everybody. So is a collected crate,
+  // but only the crew of the finder reads what was in it, see mayRead.
+  // skips: a key of this screen can cut the falling crates short.
+  newsLine(events,passed,mine,skips=mine) {
     const {match:{sim},mission}=this,{turn}=sim;
     if(this.news&&(this.news.left-=passed)<=0)this.news=null;
     // On the result screen the HUD would take the message for the verdict.
@@ -771,12 +820,54 @@ class Host {
         if(callback&&/ an .+ · /.test(e.text)){callback=false;continue;}
         // The coach of mission 1 shows its refusals in its own panel.
         if(!mine&&!crate&&!opens||mission===0&&e.text===turn.fail?.text)continue;
-        this.news={text:e.text,left:NEWS};
+        if(CHATTER.has(e.text)||SMALLTALK.test(e.text))continue;
+        this.news={text:e.own&&this.mayRead(e.team)?e.own:e.text,left:NEWS};
       }
     }
     const jump=this.jumpLine(mine);
     if(jump)this.news={text:jump,left:NEWS};
-    return this.aceLine(mine)||(this.news?.text??'');
+    return this.aceLine(mine)||(this.news?.text??(this.deedLine(events)||this.dropLine(skips)||this.boostLine(mine)));
+  }
+  // One short line about the attack that runs: the weapon, then whom it cost how much. It stays until the next turn.
+  deedLine(events) {
+    const {match:{sim,turnKey}}=this;
+    if(this.deed&&this.deed.turn!==turnKey)this.deed=null;
+    for(const e of events) {
+      if(e.e==='fire'&&CT.WEAPONS[e.weapon]&&!CT.WEAPONS[e.weapon].utility&&e.weapon!=='skip'&&this.deed?.weapon!==e.weapon)
+        this.deed={turn:turnKey,weapon:e.weapon,hits:new Map()};
+      if(e.e==='dmg'&&this.deed) {
+        const hit=this.deed.hits.get(e.catId)||{loss:0,out:false};
+        hit.loss+=Math.round(e.loss??e.amount??0);hit.out||=!!e.fatal;
+        this.deed.hits.set(e.catId,hit);
+      }
+    }
+    if(!this.deed)return '';
+    const all=[...this.deed.hits].filter(([,h])=>h.loss>0||h.out).sort((a,b)=>b[1].out-a[1].out||b[1].loss-a[1].loss);
+    const list=all.slice(0,3).map(([id,h])=>(sim.catById(id)?.name||'?')+(h.out?' K.o.':' −'+h.loss));
+    if(all.length>3)list.push('+'+(all.length-3));
+    return [CT.WEAPONS[this.deed.weapon].name,...list].join(' · ');
+  }
+  // Stays until the attack, so nobody forgets what the next hit is worth.
+  boostLine(mine) {
+    const {boost,phase}=this.match.sim.turn;
+    return mine&&boost&&phase==='aim'?boost>2?'Dreifachschaden aktiv!':'Doppelschaden aktiv!':'';
+  }
+  // Whether this screen may name what a crew has found. Online that is its own crew. At one computer a single
+  // player always reads along with the own cats, several only during the turn of that crew. Bots say nothing.
+  mayRead(team) {
+    const {teams,turn}=this.match.sim,human=t=>!!t&&(!t.cpu||!!t.owner);
+    if(this.seat!==null)return team===this.seat;
+    return human(teams[team])&&(turn.team===team||teams.filter(human).length===1);
+  }
+  dropLine(skips) {
+    const {show}=this.match.sim.turn;
+    if(!show)return '';
+    return (show.shots.flatMap(s=>s.ids).length>1?'Kisten':'Kiste')+' im Anflug'+(skips&&!this.skipTold(show)?' · Leertaste überspringt':'');
+  }
+  // The key is only named with the first crates of a match.
+  skipTold(show) {
+    this.toldAt??=show.at;
+    return this.toldAt!==show.at;
   }
   // The arsenal tells the pilot to click at SCHARF. The word stays for as long as a click sets off the plane.
   aceLine(mine) {
@@ -867,6 +958,9 @@ class Host {
     const speed=request.mouseSensitivity;
     if(!played&&!this.remote&&Number.isFinite(speed)&&speed>=.2&&speed<=6)m.sensitivity=speed;
     scene.resize(request.width,request.height);
+    // A replay holds the match without a single tick.
+    const replay=this.killcam?.frame(request,played);
+    if(replay)return replay;
     const manual=this.hotseat&&!played&&!this.remote&&!m.record;
     const asking=manual&&this.passTo!==null;
     let accept=false;
@@ -877,9 +971,18 @@ class Host {
     if(asking&&accept&&!m.paused){m.input({clear:true});this.passTo=null;}
     let count=played?played.count:m.paused||asking?0:Math.min(8,Math.max(0,request.steps|0));
     const events=played?played.events:[];
+    // Only a local match may stretch its ticks. The time that really passed drives the picture.
+    const alone=!played&&!this.remote&&!m.record;
+    let passed=played?count:0;
     if(!played)for(let i=0;i<count;i++){
-      events.push(...m.step());
-      if(manual&&this.turnGate()){count=i+1;break;}
+      m.pace=alone?this.drama.pace():1;
+      passed+=m.pace;
+      if(alone&&this.mission<0&&!m._isBot()&&this.drama.waits(m.sim,m.ui.followRetreat||m.down.size>0))m.queue.push({a:'endRetreat'});
+      const fresh=m.step();
+      events.push(...fresh);
+      if(alone)this.drama.note(m.sim,fresh,m.turnKey,!m._isBot()&&(m.ui.followRetreat||m.ui.aimMode||m.ui.targetMode||m.ui.menu),request.calmCamera===true);
+      const halt=this.killcam?.tick(fresh);
+      if(manual&&this.turnGate()||halt){count=i+1;break;}
     }
     this.events=events;
     if(request.familyOnly===true&&this.cast&&!this.cast.opts.familyOnly){
@@ -893,7 +996,8 @@ class Host {
     ui.releaseLens=this.releaseLens||m.down.size>0;this.releaseLens=false;
     ui.noShake=request.noShake===true;ui.calmCamera=request.calmCamera===true;
     ui.lensPercent=Number.isFinite(request.lensPercent)?CT.clamp(request.lensPercent,85,115):100;
-    const sceneData=withSpeech(this.readSpeech(request.speech),()=>scene.frame(events,count,ui));
+    ui.lean=this.drama.lens(count);ui.beats=count; // a face reacts at the normal pace, also in slow motion
+    const sceneData=withSpeech(this.readSpeech(request.speech),()=>scene.frame(events,passed,ui));
     if(Number.isInteger(request.portrait))sceneData.camera=scene.portrait(request.portrait,m.sim.cats)||sceneData.camera;
     for(const t of frame.teams)t.color='#'+t.color.map(c=>Math.round(255*CT.clamp(c,0,1)).toString(16).padStart(2,'0')).join('');
     if(this.names)frame.teams.forEach((t,i)=>{t.name=this.names[i];});
@@ -907,7 +1011,7 @@ class Host {
     // Neither field exists without the house rule. bill is the state of this frame, billNote only news.
     const note='bill' in frame?this.billLine(events,played?.passed??count):null;
     // Both use the same row of the HUD. The bill is rarer and comes first.
-    const news=this.newsLine(events,played?.passed??count,!m._isBot()&&!request.spectating);
+    const news=this.newsLine(events,played?.passed??count,!m._isBot()&&!request.spectating,!request.spectating);
     // Keep heavyweight snapshots inside the simulation process.
     const {cats,teams,turn,active,time,wind,arsenal,paused}=frame;
     const blast=events.find(e=>e.e==='boom');
@@ -919,7 +1023,7 @@ class Host {
     const flight=m.sim.activeCat();
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
-    return {cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
+    const packet={cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
       ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),...this.onRope(),
       bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
@@ -934,6 +1038,7 @@ class Host {
       ...(fitting?{fitting}:{}),
       ...(request.init&&this.probeClip!==null?{probeClip:this.probeClip}:{}),
       ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame,request.width/request.height||undefined),hint:this.coach()}}:{})};
+    return this.killcam?.take(packet,events,played)??packet;
   }
 }
 // Keep the portable text protocol for tools. The native client can also take

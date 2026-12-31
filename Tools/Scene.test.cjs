@@ -877,12 +877,12 @@ test('menu and mouse accept any Unreal key name casing',t=>{
 });
 const SHELF_SPEC=[
  ['Schusswaffen','yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave'],
- ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm'],
- ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat'],
- ['Nahkampf','pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco'],
+ ['Bomben & Timer','hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm mouseTrap'],
+ ['Lenkung & Jagd','laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat mamaHam'],
+ ['Nahkampf','pawSwipe slugger blowDryer hoover wool kamikaze disco'],
  ['Fernangriffe','fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight'],
- ['Bewegung','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
- ['Spezial','mouseTrap plank hideBox deflector magnet life skip mamaHam']
+ ['Utility: Reise','yarnSwing jetpack teleport flap parachute scratchDig zoomies swap'],
+ ['Utility: Schutz','hideBox deflector magnet life plank mintMist skip']
 ].map(([name,ids])=>[name,ids.split(' ')]);
 const SHELF_IDS=SHELF_SPEC.flatMap(([,ids])=>ids);
 function shelfHost(t){
@@ -916,6 +916,7 @@ test('the minimap follows the terrain, uses north-up coordinates and never ident
  h.match={sim};
  const first=h.chart(),raw=Buffer.from(first.chart,'base64');
  assert.equal(raw.length,N*N*4);assert.deepEqual(first.supplies,[200,110,800,670]);
+ assert.deepEqual(first.field,[1600,1600]);
  const red=(x,z)=>raw[4*(x+z*N)+2];
  assert.ok(red(20,20)>red(90,20));assert.ok(red(20,20)>red(20,90));
  assert.equal(h.chart().chart,undefined);
@@ -966,16 +967,16 @@ test('arrow keys wrap inside each weapon row and between the last and first row'
    assert.equal(tap('left'),ids.at(-1),name);assert.equal(tap('Right'),ids[0],name);
    assert.equal(tap('down'),SHELF_SPEC[(row+1)%SHELF_SPEC.length][1][0],name);
  });
- assert.equal(tap('UP'),'mouseTrap');assert.equal(tap('Down'),'yarnRocket');
+ assert.equal(tap('UP'),'hideBox');assert.equal(tap('Down'),'yarnRocket');
 });
 test('vertical weapon moves clamp on short rows and remember the wanted column',t=>{
  const {h,tap,spin,seek}=shelfHost(t);
  tap('Tab');seek('sardineSwarm');
- for(const id of ['luckyCat','disco','royalClaw','swap','mamaHam','purrwave','sardineSwarm'])assert.equal(tap('Down'),id);
- for(const id of ['purrwave','mamaHam','swap','royalClaw','disco','luckyCat','sardineSwarm'])assert.equal(tap('Up'),id);
- assert.equal(tap('Down'),'luckyCat');assert.equal(tap('Left'),'ufo');assert.equal(tap('Down'),'kamikaze');
+ for(const id of ['luckyCat','disco','royalClaw','swap','skip','purrwave','sardineSwarm'])assert.equal(tap('Down'),id);
+ for(const id of ['purrwave','skip','swap','royalClaw','disco','luckyCat','sardineSwarm'])assert.equal(tap('Up'),id);
+ assert.equal(tap('Down'),'luckyCat');assert.equal(tap('Left'),'ufo');assert.equal(tap('Down'),'disco');
  seek('sardineSwarm');
- assert.equal(tap('Down'),'luckyCat');assert.equal(spin(-1),'pawSwipe');assert.equal(tap('Down'),'fishStrike');
+ assert.equal(tap('Down'),'luckyCat');assert.equal(spin(-1),'mamaHam');assert.equal(spin(-1),'pawSwipe');assert.equal(tap('Down'),'fishStrike');
  seek('sardineSwarm');
  assert.equal(tap('Down'),'luckyCat');tap('Escape');assert.ok(!h.match.ui.menu);
  assert.equal(tap('Tab'),'yarnRocket');assert.ok(h.match.ui.menu);assert.equal(tap('Down'),'hairball');
@@ -1026,17 +1027,17 @@ test('the mouse hovers weapon cells from the current choice and stays inside eve
  tap('Tab');shelfUnpointed(h);
  h.input({dx:0,dy:0});shelfUnpointed(h);
  const before=rest();
- h.input({dx:72,dy:0});
+ h.input({dx:50,dy:0});
  let f=play();
  assert.equal(now(),'clawShotgun');assert.deepEqual(f.menuPoint,[1.5,.5]);
- h.input({dx:0,dy:64});
+ h.input({dx:0,dy:44});
  assert.equal(now(),'catnipCluster');assert.deepEqual(play().menuPoint,[1.5,1.5]);
- f=h.frame({width:3840,height:2160,steps:0,inputs:[{dx:-72}]});
+ f=h.frame({width:3840,height:2160,steps:0,inputs:[{dx:-50}]});
  assert.equal(now(),'hairball');assert.deepEqual(f.menuPoint,[.5,1.5]);
- h.remote={width:2560,height:1080};h.match.sensitivity=2;h.input({dx:36,dy:0});
+ h.remote={width:2560,height:1080};h.match.sensitivity=2;h.input({dx:25,dy:0});
  assert.equal(now(),'catnipCluster');assert.deepEqual(play().menuPoint,[1.5,1.5]);
  h.remote=null;h.match.sensitivity=1;
- for(const [dx,dy,id] of [[1e5,0,'sardineSwarm'],[0,64,'luckyCat'],[-1e5,-1e5,'yarnRocket'],[1e5,1e5,'mamaHam']]){
+ for(const [dx,dy,id] of [[1e5,0,'mouseTrap'],[0,44,'mamaHam'],[-1e5,-1e5,'yarnRocket'],[1e5,1e5,'skip']]){
    h.input({dx,dy});f=play();
    const {row,col}=f.arsenal[f.choice];
    assert.equal(now(),id);assert.deepEqual(f.menuPoint.map(v=>Math.floor(v)),[col,row],id);
@@ -1055,7 +1056,7 @@ test('a click equips the hovered weapon and the held button never fires it',t=>{
  const {row,col}=free;
  for(const [id,way] of [[free.id,1],['yarnRocket',-1]]){
    if(!h.match.ui.menu)tap('Tab');
-   h.input({dx:way*col*72,dy:way*row*64});assert.equal(now(),id);
+   h.input({dx:way*col*50,dy:way*row*44});assert.equal(now(),id);
    f=play([down(SHELF_LMB)],1);
    assert.ok(!f.menu);shelfUnpointed(h);
    for(let i=0;i<10;i++)f=play([down(SHELF_LMB)],1);
@@ -1069,9 +1070,9 @@ test('a click equips the hovered weapon and the held button never fires it',t=>{
 test('arrows and the wheel take over from the pointer and a click then only closes',t=>{
  const {h,play,now,tap,spin}=shelfHost(t);
  tap('Tab');
- h.input({dx:72,dy:64});assert.equal(now(),'catnipCluster');
+ h.input({dx:50,dy:44});assert.equal(now(),'catnipCluster');
  assert.equal(tap('Right'),'saintBell');shelfUnpointed(h);
- h.input({dx:0,dy:64});
+ h.input({dx:0,dy:44});
  assert.equal(now(),'roboVac');assert.deepEqual(play().menuPoint,[2.5,2.5]);
  assert.equal(spin(-1),'hound');shelfUnpointed(h);
  const f=play([down(SHELF_LMB),up(SHELF_LMB)],1);
@@ -1081,7 +1082,7 @@ test('a click on a locked weapon is refused once per press and keeps the menu op
  const {h,play,tap}=shelfHost(t),{sim}=h.match;
  sim.teams[sim.turn.team].ammo.clawShotgun=0;
  tap('Tab');
- let f=play([{dx:72,dy:0},down(SHELF_LMB)],1);
+ let f=play([{dx:50,dy:0},down(SHELF_LMB)],1);
  assert.ok(f.menu);assert.equal(CT.WEAPON_ORDER[f.choice],'clawShotgun');
  assert.equal(f.arsenal[f.choice].enabled,false);assert.deepEqual(f.menuPoint,[1.5,.5]);
  h.input(down(SHELF_LMB));assert.deepEqual(h.match.queue,[]);
@@ -1095,14 +1096,14 @@ test('clear, pause, closing the menu and a new turn hide the weapon pointer',t=>
  const {h,play,tap}=shelfHost(t);
  for(const end of [
    ()=>h.input({clear:true}),
-   ()=>{h.input({pause:true});h.input({dx:72,dy:0});shelfUnpointed(h);h.input({pause:false});},
+   ()=>{h.input({pause:true});h.input({dx:50,dy:0});shelfUnpointed(h);h.input({pause:false});},
    ()=>tap('Escape'),
    ()=>tap('Tab'),
    ()=>{h.match.turnKey=null;play([],1);}
  ]){
    if(!h.match.ui.menu)tap('Tab');
    shelfUnpointed(h);
-   h.input({dx:72,dy:0});assert.ok(play().menuPoint);
+   h.input({dx:50,dy:0});assert.ok(play().menuPoint);
    end();shelfUnpointed(h);
  }
 });

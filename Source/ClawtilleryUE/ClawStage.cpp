@@ -288,18 +288,19 @@ namespace ClawScene
     }
     // Dressing the map, independent of the screen and of the character lights.
     // Sky fog only starts past the near fight. Lower density on the airless station.
-    struct FVenuePaint { const TCHAR* Site; float Fade, Start, Fog, Return, Strength; };
+    // Span: how much larger the field is than 1600 units. Tools/Inlays71.cjs draws the ground for the same span.
+    struct FVenuePaint { const TCHAR* Site; float Fade, Start, Fog, Return, Strength; float Span=1.f; };
     static const FVenuePaint& PaintFor(const FString& Name)
     {
         static constexpr FVenuePaint Table[]={
-            {TEXT("hirnsdorf"),1.85f,1000.f,.063f,.72f,.91f},
-            {TEXT("graz"),1.31f,980.f,.069f,.75f,.89f},
-            {TEXT("schloss"),1.59f,870.f,.074f,.84f,.93f},
-            {TEXT("weedshop"),2.05f,990.f,.042f,.59f,1.f},
-            {TEXT("casa"),1.64f,1090.f,.057f,.64f,.9f},
-            {TEXT("hdorf"),1.75f,1060.f,.061f,.65f,.92f},
-            {TEXT("b54"),1.72f,1080.f,.058f,.65f,.9f},
-            {TEXT("tankstelle"),1.62f,1120.f,.055f,.68f,.86f},
+            {TEXT("hirnsdorf"),1.85f,1000.f,.063f,.72f,.91f,1.6f},
+            {TEXT("graz"),1.31f,980.f,.069f,.75f,.89f,1.7f},
+            {TEXT("schloss"),1.59f,870.f,.074f,.84f,.93f,1.5f},
+            {TEXT("weedshop"),2.05f,990.f,.042f,.59f,1.f,1.45f},
+            {TEXT("casa"),1.64f,1090.f,.057f,.64f,.9f,1.65f},
+            {TEXT("hdorf"),1.75f,1060.f,.061f,.65f,.92f,1.65f},
+            {TEXT("b54"),1.72f,1080.f,.058f,.65f,.9f,1.8f},
+            {TEXT("tankstelle"),1.62f,1120.f,.055f,.68f,.86f,1.8f},
             {TEXT("tavern"), 1.65f,3120.f,.057f,.58f,1.f},
             {TEXT("winter"), 1.38f, 770.f,.102f,.45f,.97f},
             {TEXT("market"), 1.72f,1210.f,.064f,.61f,.9f},
@@ -899,10 +900,11 @@ void AClawStage::LightDistrict(bool bLow)
         P->SetIntensity(Watts);
         P->SetVisibility(true);
     };
-    const auto Pair=[&Lamp](double X,double Y,double H,float Reach,uint32 Hue,float Power)
+    const double Span=ClawScene::PaintFor(Venue).Span;
+    const auto Pair=[&Lamp,Span](double X,double Y,double H,float Reach,uint32 Hue,float Power)
     {
-        Lamp(800-X,800-Y,H,Reach,Hue,Power);
-        Lamp(800+X,800+Y,H,Reach,Hue,Power);
+        Lamp((800-X)*Span,(800-Y)*Span,H,Reach*float(Span),Hue,Power);
+        Lamp((800+X)*Span,(800+Y)*Span,H,Reach*float(Span),Hue,Power);
     };
     if (!bLow)
     {
@@ -1003,6 +1005,7 @@ void AClawStage::DressMap(UMaterialInstanceDynamic* Paint) const
     const auto& Recipe=ClawScene::PaintFor(Venue);
     if (MapInlay) Paint->SetTextureParameterValue(TEXT("Inlay"),MapInlay.Get());
     else if (Grain) Paint->SetTextureParameterValue(TEXT("Inlay"),Grain.Get());
+    Paint->SetScalarParameterValue(TEXT("InlaySpan"),1.f/Recipe.Span);
     Paint->SetScalarParameterValue(TEXT("InlayStrength"),MapInlay ? Recipe.Strength : 0.f);
     Paint->SetScalarParameterValue(TEXT("Rebound"),Recipe.Return*(Paint->Parent==GroundLite ? 1.18f : .91f));
     // Cut faces have their own palette, independent of the paint on the surface.
@@ -2104,7 +2107,7 @@ bool AClawStage::Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache
         const auto& Palette=ClawScene::PaintFor(Site);
         MapInlay=Palette.Strength>0.f ? LoadObject<UTexture>(nullptr,
             *FString::Printf(TEXT("/Game/Claw/T_Inlay_%s.T_Inlay_%s"),Palette.Site,Palette.Site)) : nullptr;
-        Haze->SetStartDistance(Palette.Start);
+        Haze->SetStartDistance(Palette.Start*Palette.Span);
         Haze->SetFogDensity(Palette.Fog);
         Sun->SetLightSourceAngle(Palette.Fade);
         for (auto& Pair:Parts)

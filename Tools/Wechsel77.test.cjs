@@ -5,7 +5,8 @@ function desk(t,more={}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'Seat77-')),h=new Host(dir);
  t.after(()=>{h.scene.closeTiles?.();fs.rmSync(dir,{recursive:true,force:true})});
  const f=(inputs=[],steps=8)=>h.frame({width:1280,height:720,steps,inputs});
- h.init({voice:'off',level:'tavern',players:4,catsPerTeam:4,seed:476,hotseat:true,bots:0,...more},'low');
+ // With falling crates the question comes after their picture, see Abwurf.test.cjs.
+ h.init({voice:'off',level:'tavern',players:4,catsPerTeam:4,seed:476,hotseat:true,bots:0,crateRate:0,...more},'low');
  const m=h.match,s=m.sim;
  for(let i=0;i<15;i++)assert.equal(f().passTo,undefined,'never ask at launch');
  return {h,m,s,f};

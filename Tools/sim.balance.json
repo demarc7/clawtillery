@@ -659,5 +659,197 @@
   {
     "find": "          // The way of the jump comes first, then the way off the wall.\n          const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;\n          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q]].find(",
     "replace": "          // The way of the jump comes first, then the way off the wall. Under a sill only the floor touches her\n          // and names no wall, so the way she came is the last resort.\n          const h = Math.hypot(c.vx, c.vz) || 1, q = Math.hypot(n[0], n[2]) || 1;\n          const out = [[c.vx / h, c.vz / h], [n[0] / q, n[2] / q], [-c.vx / h, -c.vz / h]].find("
+  },
+  {
+    "find": "CT.CHARGE_SECONDS = 1.15;",
+    "replace": "CT.CHARGE_SECONDS = 1.6;"
+  },
+  {
+    "find": "sim.damage(c,Math.round((impact-420)/5),c.knockSource,false,c.knockAttack);",
+    "replace": "sim.damage(c,Math.round((impact-420)/5),c.knockSource,false,c.knockAttack,true);"
+  },
+  {
+    "find": "  function contents(s,team,type){",
+    "replace": "  // Stronger blows out of a utility crate, for the turn in which they are found, like the double damage of Worms.\n  // triple and double: share of the utility crates. reach: how much wider the blasts get.\n  CT.boost={triple:.02,double:.2,reach:{2:1.2,3:1.35},names:{2:'Doppelschaden',3:'Dreifachschaden'},\n    // Only what the cat on turn does itself. A fall costs the usual.\n    of:(s,sourceId)=>s.turn.boost && sourceId===s.turn.catId ? s.turn.boost : 1,\n    // It has to be of use: found by the cat on turn before its attack, and not in a mission.\n    open:(s,c)=>c.id===s.turn.catId && s.turn.phase==='aim' && !s.turn.shots && !s.turn.boost &&\n      s.cfg.mission==null && s.cfg.mode!=='race' && s.cfg.mode!=='training'\n  };\n  function contents(s,team,type){"
+  },
+  {
+    "find": "T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime;",
+    "replace": "T.phase = 'start'; T.phaseT = 1.2; T.timer = this.cfg.turnTime; delete T.boost;"
+  },
+  {
+    "find": "    damage(c, amt, sourceId, passive=false, attack) {\n      if (!c.alive || c.hp<=0 || amt <= 0) return;",
+    "replace": "    damage(c, amt, sourceId, passive=false, attack, fall=false) {\n      if (!c.alive || c.hp<=0 || amt <= 0) return;\n      if (!fall) amt*=CT.boost.of(this,sourceId);"
+  },
+  {
+    "find": "      if(attack && attack.sourceId!==sourceId)attack=undefined;\n      CT.Arcade?.blast(this,x,y,z,r,dmg,sourceId,attack);",
+    "replace": "      if(attack && attack.sourceId!==sourceId)attack=undefined;\n      const boost=CT.boost.of(this,sourceId);\n      if(boost>1)r*=CT.boost.reach[boost];\n      CT.Arcade?.blast(this,x,y,z,r,dmg,sourceId,attack);"
+  },
+  {
+    "find": "...(shortFlight?{shortFlight}:{}) });\n      this.lastBoom = this.time;",
+    "replace": "...(shortFlight?{shortFlight}:{}), ...(boost>1?{boost}:{}) });\n      this.lastBoom = this.time;"
+  },
+  {
+    "find": "      let what,item=null;\n      if(!pool.length){",
+    "replace": "      let what,item=null,boost=0,luck=null;\n      if(o.type==='utility' && CT.boost.open(this,c)){\n        const {triple,double}=CT.boost;\n        luck=this.rewardRng();\n        boost=luck<triple?3:luck<triple+double?2:0;\n        luck=(luck-triple-double)/(1-triple-double);\n      }\n      if(boost){\n        this.turn.boost=boost;what=CT.boost.names[boost];\n      }else if(!pool.length){"
+  },
+  {
+    "find": "        item=pool[Math.floor(this.rewardRng()*pool.length)];",
+    "replace": "        item=pool[Math.floor((luck??this.rewardRng())*pool.length)];"
+  },
+  {
+    "find": "this.emit({e:'pickup',catId:c.id,kind:o.type,what,item,heckle,x:o.x,y:o.y,z:o.z});",
+    "replace": "this.emit({e:'pickup',catId:c.id,kind:o.type,what,item,heckle,x:o.x,y:o.y,z:o.z,...(boost?{boost}:{})});"
+  },
+  {
+    "find": "          tideResume:T.tideResume,tideVerdict:",
+    "replace": "          boost:T.boost,tideResume:T.tideResume,tideVerdict:"
+  },
+  {
+    "find": "      this.objs = next;\n      Object.assign(this.turn, s.turn);",
+    "replace": "      this.objs = next;\n      delete this.turn.boost;\n      Object.assign(this.turn, s.turn);"
+  },
+  {
+    "find": "  // The reticle and both shells use the same point on the firing line.",
+    "replace": "  // Rasselkater SMG. The kick turns the cat itself, so the reticle climbs and the player has to pull it back.\n  // The growing spread stays. Every bullet draws from its own short stream, so no other stream moves and\n  // nothing has to be stored or sent: the same turn gives the same burst on every computer.\n  CT.smg={\n    damage:dist=>Math.max(1,Math.round(5-dist/72)),\n    spread:n=>.006+.0042*n,\n    bullet(s,cat,n){\n      const mix=Math.imul(s.turn.round+1,73856093)^Math.imul(cat.id+1,19349663);\n      const draw=CT.rng((s.cfg.seed^0x5C4771E^mix^Math.imul(n+1,83492791))>>>0);\n      const side=CT.rng((s.cfg.seed^0x51DE^mix)>>>0)()<.5?-1:1;\n      const angle=draw()*Math.PI*2,off=this.spread(n)*Math.sqrt(draw());\n      return {yaw:Math.cos(angle)*off,pitch:Math.sin(angle)*off,\n        climb:.034+.014*draw(),drift:.02*side*(n<6?1:-1.4)+.026*(draw()-.5)};\n    }\n  };\n  // Shot spreads out: full force up to 75 units, a quarter of it from 260 on. The rocket takes over from there.\n  CT.shellFade=dist=>CT.clamp((dist-75)/185,0,1);\n\n  // The reticle and both shells use the same point on the firing line."
+  },
+  {
+    "find": "directDamage=23-Math.round(4*miss2/contact+11*CT.clamp((dist-95)/320,0,1));",
+    "replace": "directDamage=23-Math.round(4*miss2/contact+17*CT.shellFade(dist));"
+  },
+  {
+    "find": "const punch=95-45*CT.clamp((dist-95)/320,0,1);",
+    "replace": "const punch=95-55*CT.shellFade(dist);"
+  },
+  {
+    "find": "dmg*(1-11/23*CT.clamp((direct.dist-95)/320,0,1))",
+    "replace": "dmg*(1-17/23*CT.shellFade(direct.dist))"
+  },
+  {
+    "find": "      const t=this.turn, a=aimVec(cat.yaw,cat.pitch);\n      const {x,y,z,hitCat,solid,dist}=CT.shotTrace(this,cat,a);",
+    "replace": "      const t=this.turn, kick=CT.smg.bullet(this,cat,t.shots);\n      const a=aimVec(cat.yaw+kick.yaw/Math.max(.2,Math.cos(cat.pitch)),cat.pitch+kick.pitch);\n      const {x,y,z,hitCat,solid,dist}=CT.shotTrace(this,cat,a);"
+  },
+  {
+    "find": "this.damage(hitCat,5,cat.id);",
+    "replace": "this.damage(hitCat,CT.smg.damage(dist),cat.id);"
+  },
+  {
+    "find": "      if(++t.shots>=W.alleySMG.shots){",
+    "replace": "      this._aimDelta(cat,{dyaw:kick.drift,dpitch:kick.climb});\n      if(++t.shots>=W.alleySMG.shots){"
+  },
+  {
+    "find": "Feuer eine Salve mit zehn Schuss. Führ mit Q und der Maus nach und zerfetz dünne Deckung.",
+    "replace": "Zehn Schuss, die den Lauf hochreißen. Zieh mit der Maus dagegen. Nah stark, auf Distanz fast wirkungslos."
+  },
+  {
+    "find": "Zwei Schüsse pro Zug, aus der Nähe besonders wirksam. Doppelt hält besser.",
+    "replace": "Zwei Schüsse pro Zug. Aus der Nähe stark, auf Distanz kitzelt es nur noch."
+  },
+  {
+    "find": "  const spentText=(s,team,w)=>mintSpent(s,team,w)?MINT_SPENT:w==='swap'",
+    "replace": "  // A turn is one utility and one weapon. The rope counts once with all its free hooks. The race is about\n  // moving and the training ground about trying things out, so both keep every utility.\n  const GEAR_SPENT='Nur eine Utility pro Zug.';\n  const gearSpent=(s,team,w)=>!!s.turn.gear && team===s.turn.team && !!W[w]?.utility &&\n    !(w==='yarnSwing' && s.turn.gear===w && CT.freeHooks(s.activeCat())>0);\n  const spentText=(s,team,w)=>gearSpent(s,team,w)?GEAR_SPENT:mintSpent(s,team,w)?MINT_SPENT:w==='swap'"
+  },
+  {
+    "find": "      const consume = () => {\n",
+    "replace": "      const consume = () => {\n        if(info.utility && this.cfg.mode!=='race' && this.cfg.mode!=='training')T.gear=id;\n"
+  },
+  {
+    "find": "      delete T.jetReady;\n      T.team = next;",
+    "replace": "      delete T.jetReady; delete T.gear;\n      T.team = next;"
+  },
+  {
+    "find": "shots: T.shots, mintRound:",
+    "replace": "shots: T.shots, gear: T.gear, mintRound:"
+  },
+  {
+    "find": "      Object.assign(this.turn, s.turn);\n",
+    "replace": "      delete this.turn.gear;\n      Object.assign(this.turn, s.turn);\n"
+  },
+  {
+    "find": "kind: 'instant', ammo: 2, desc: \"Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet.\"",
+    "replace": "kind: 'instant', utility: true, ammo: 2, desc: \"Kratz dir einen Tunnel in die angepeilte Richtung und tauch dort auf, wo dich keiner erwartet. Dein Zug geht danach weiter.\""
+  },
+  {
+    "find": "? 10 : id === 'scratchDig' ? 2.6 + this.cfg.retreat : this.cfg.retreat;",
+    "replace": "? 10 : this.cfg.retreat;"
+  },
+  {
+    "find": "            if (!canFire || T.phase !== 'aim' || T.charging || !(info.needsTarget",
+    "replace": "            if (!canFire || T.phase !== 'aim' || T.charging || cat.digT > 0 || !(info.needsTarget"
+  },
+  {
+    "find": "  // Rasselkater SMG. The kick turns the cat itself,",
+    "replace": "  // Aiming a gun: the cat breathes, and its real direction moves with it. The reticle shows exactly where the\n  // shot goes, so the right moment decides and never a hidden draw. Everything comes from the clock of the\n  // match. turn.sway is the share that is part of yaw and pitch right now.\n  CT.sway={\n    guns:new Set(['clawShotgun','alleySMG','sniper','iceCannon']),\n    calm:.026,wild:.075,settle:1.4,breath:2.5,held:.4,\n    offset(time,id,size){\n      const t=time+id*1.7;\n      return [size*(.75*Math.sin(1.9*t)+.25*Math.sin(4.3*t+1)),size*(.7*Math.sin(2.6*t+.7)+.3*Math.sin(1.1*t))];\n    },\n    // A run or a jump stirs the cat up, a second of standing calms it. Fine aim holds the breath for a while.\n    step(s,cat,held,dt){\n      const t=s.turn;\n      if(t.shots && t.weapon==='alleySMG')return; // the kick has taken over\n      const still=cat.grounded && !(cat.digT>0) && ['idle','walk'].includes(cat.state) &&\n        !held.fwd && !held.back && !Number.isFinite(held.moveYaw);\n      t.unrest=still?Math.max(0,(t.unrest??1)-dt/this.settle):1;\n      if(!still){t.sway=null;return;}\n      const armed=this.guns.has(t.weapon),hold=armed && held.precise && t.breath!==0;\n      t.breath=armed && held.precise ? Math.max(0,(t.breath??this.breath)-dt) : Math.min(this.breath,(t.breath??this.breath)+dt*.5);\n      const goal=armed?(this.calm+(this.wild-this.calm)*t.unrest)*(hold?this.held:1):0;\n      t.swaySize=(t.swaySize||0)+(goal-(t.swaySize||0))*Math.min(1,dt*10);\n      const old=t.sway||[0,0],now=this.offset(s.time,cat.id,t.swaySize);\n      cat.yaw=wrapA(cat.yaw+now[0]-old[0]);\n      cat.pitch=CT.clamp(cat.pitch+now[1]-old[1],-1.4,1.5);\n      t.sway=now;\n    }\n  };\n  // Rasselkater SMG. The kick turns the cat itself,"
+  },
+  {
+    "find": "Math.cos(orbit-c.yaw)<=-.25 ? orbit:c.yaw;",
+    "replace": "Math.cos(orbit-c.yaw)<=-.25 ? orbit+(t.sway?.[0]||0):c.yaw;"
+  },
+  {
+    "find": "          this._control(dt,inp,inTime);\n",
+    "replace": "          this._control(dt,inp,inTime);\n          // A predicted pose already contains what its player saw.\n          const aiming=this.activeCat();\n          if(T.phase==='aim' && aiming?.alive && !(inp.predicted && inp.pose))CT.sway.step(this,aiming,inp.held||{},dt);\n"
+  },
+  {
+    "find": "      delete T.jetReady; delete T.gear;\n",
+    "replace": "      delete T.jetReady; delete T.gear;\n      delete T.sway; delete T.swaySize; delete T.unrest; delete T.breath;\n"
+  },
+  {
+    "find": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor",
+    "replace": "PITCH * aimStep(held,dt), -1.4, 1.5);\n      if(T.phase==='aim')CT.sway.step(this,c,held,dt);\n      const mv = (held.fwd ? 1 : 0) - (held.back ? 1 : 0);\n      this.idleFor"
+  },
+  {
+    "find": "          if(this.lootRng()<this.crateRate || regular&&this.gapTurns>=(this.drops?4:3))this._dropCrate();\n        }\n      }\n",
+    "replace": "          if(this.lootRng()<this.crateRate || regular&&this.gapTurns>=(this.drops?4:3))this._dropCrate();\n        }\n      }\n      this._stageDrops();\n"
+  },
+  {
+    "find": "f.pending=false; f.start=this.time+3.55; f.until=f.start+1.15;",
+    "replace": "f.pending=false; f.start=this.time+3.55+this.dropWait(); f.until=f.start+1.15;"
+  },
+  {
+    "find": "    // Kinds by weight. What cannot fall right now leaves its share to the others.\n",
+    "replace": "    // The crates of this turn come down in one or two pictures before its clock runs, see CrateShow.cjs. Every\n    // copy of the match gets the same times from here. Crates close together share a picture, a rare one is last.\n    _stageDrops(){\n      const T=this.turn,rare=o=>['epic','gold','lucky'].includes(o.type),shots=[];\n      delete T.show;\n      for(const o of this.objs){\n        if(o.kind!=='crate'||o.dead||o.landed||o.at!==this.time)continue;\n        const far=s=>Math.max(...s.map(b=>Math.hypot(b.x-o.x,b.z-o.z)+Math.abs(b.y-o.y)));\n        const near=shots.slice().sort((a,b)=>far(a)-far(b))[0];\n        if(near&&(far(near)<210||shots.length>1))near.push(o);\n        else shots.push([o]);\n      }\n      if(!shots.length)return;\n      shots.sort((a,b)=>a.some(rare)-b.some(rare));\n      const plan=shots.length>1?[[0,1.2,.85],[1.2,2.5,1.95]]:[[0,shots[0].some(rare)?2.3:2,1.15]];\n      T.show={at:this.time,until:this.time+plan[plan.length-1][1],shots:shots.map((list,i)=>{\n        const [from,to,land]=plan[i];\n        for(const o of list){\n          // They start 200 above their landing place, see _dropCrate. Lower down they arrive in time.\n          const y=o.y-200-o.vy*land,e=this.events.find(e=>e.e==='crate'&&e.x===o.x&&e.y===o.y&&e.z===o.z);\n          if(e)e.y=y;\n          o.y=y;\n        }\n        return {ids:list.map(o=>o.id),from,to,land};\n      })};\n      T.phaseT+=this.dropWait();\n    }\n    // Seconds the crates still have the picture. Whatever threatens the cat on turn waits as long.\n    dropWait(){const {show}=this.turn;return show?Math.max(0,show.until-this.time):0;}\n    // Kinds by weight. What cannot fall right now leaves its share to the others.\n"
+  },
+  {
+    "find": "        landed:false,rest:false,team:-1,round:this.turn.round};\n      if(retire)",
+    "replace": "        landed:false,rest:false,team:-1,round:this.turn.round,at:this.time};\n      if(retire)"
+  },
+  {
+    "find": "      switch (T.phase) {\n        case 'start': T.phaseT -= dt;",
+    "replace": "      // Whoever is on turn may cut the crates short. The usual beat before the clock stays.\n      if(T.show && (T.phase!=='start' || this.time>=T.show.until || inp.actions.some(a=>a.a==='skipShow'))){\n        if(T.phase==='start')T.phaseT-=this.dropWait();\n        delete T.show;\n      }\n      switch (T.phase) {\n        case 'start': T.phaseT -= dt;"
+  },
+  {
+    "find": "      this.emit({e:'msg',text:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n",
+    "replace": "      // The content is for the finder's own crew, see newsLine in Host.cjs. Whoever does not know the difference shows text.\n      this.emit({e:'msg',text:c.name+' sammelt eine Kiste ein.',team:c.team,\n        own:c.name+' findet '+what+(item&&W[item].goldOnly?' · Goldwaffe im Arsenal!':'')});\n"
+  },
+  {
+    "find": "  const WALK = 94, BACK = 50,",
+    "replace": "  // Slow paws on purpose: the place of a cat is a decision. Rope, jet and teleporter are for the long ways.\n  const WALK = 63, BACK = 36,"
+  },
+  {
+    "find": "  const LATE_JUMP = 0.1;",
+    "replace": "  const FLIP_WINDOW = 0.4; // seconds in which a second press turns the jump into a backflip\n  const LATE_JUMP = 0.1;"
+  },
+  {
+    "find": "speed = flip ? -55 : 150;",
+    "replace": "speed = flip ? -50 : 150;"
+  },
+  {
+    "find": "      cat.vy = (flip ? 335 : 240) * (cat.zoom ? 1.32 : 1);",
+    "replace": "      cat.vy = (flip ? 365 : 240) * (cat.zoom ? 1.32 : 1);"
+  },
+  {
+    "find": "      const f = fwd(heading), steer = 93 * dt;",
+    "replace": "      // A backflip is a decision: high up and over, with only a little say about where it ends.\n      const f = fwd(heading), steer = (cat.flipped ? 34 : 93) * dt;"
+  },
+  {
+    "find": "!cat.flipped && this.time - cat.jumpAt <= 0.26)",
+    "replace": "!cat.flipped && this.time - cat.jumpAt <= FLIP_WINDOW)"
+  },
+  {
+    "find": "(flip ? 365 : 240) * (cat.zoom ? 1.32 : 1);",
+    "replace": "(flip ? 365 * (cat.zoom ? 1.21 : 1) : 240 * (cat.zoom ? 1.32 : 1));"
+  },
+  {
+    "find": "              this._jump(cat, true);\n              cat.vy -= gravity(this.level) * elapsed;",
+    "replace": "              this._jump(cat, true);\n              // However late the second press comes, the flip tops out at the same height and lands behind the take-off.\n              const g = gravity(this.level), rise = cat.jumpY + cat.vy * cat.vy / (2 * g) - cat.y, back = fwd(cat.yaw);\n              cat.vy = Math.sqrt(Math.max(0, 2 * g * rise));\n              cat.vx -= back[0] * 120 * elapsed; cat.vz -= back[1] * 120 * elapsed;"
   }
 ]

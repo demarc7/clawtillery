@@ -191,7 +191,7 @@ test('WASD follows the camera, Q aims, SHIFT is fine aim', () => {
   const m = flat(), c = m.sim.activeCat(), yaw = c.yaw;
   let {x, z} = c;
   key(m, 'W', true); run(m, 60); key(m, 'W', false); run(m, 2);
-  near((c.x - x) * Math.cos(yaw) + (c.z - z) * Math.sin(yaw), 94, 8, 'walk distance');
+  near((c.x - x) * Math.cos(yaw) + (c.z - z) * Math.sin(yaw), 63, 6, 'walk distance');
   ({x, z} = c);
   key(m, 'D', true); run(m, 30); key(m, 'D', false); run(m, 2);
   near(angle(Math.atan2(c.z - z, c.x - x), yaw + Math.PI / 2), 0, .05, 'D walks to the right');
@@ -368,8 +368,8 @@ test('a target map opened from the weapon menu starts with a centred cursor', ()
   press('T'); run(m, 1);
   assert.ok(m.ui.targetMode, 'map is open');
   host.input({dx: 300, dy: -200});
-  near(host.px, .5+300/900, 1e-9, 'cursor x');
-  near(host.py, .5-200/900, 1e-9, 'cursor y');
+  near(host.px, .5+300/640, 1e-9, 'cursor x');
+  near(host.py, .5-200/640, 1e-9, 'cursor y');
   press('T'); run(m, 1);
   press('RightMouseButton'); run(m, 1);
   assert.ok(m.ui.menu, 'weapon menu is open');
@@ -449,9 +449,12 @@ test('a replaying guest drops the aim on the same tick as the host', () => {
 
 // Yaw and pitch covered by one action, including the tick that applies the rest.
 const aimed = (m, act) => {
-  const c = m.sim.activeCat(), {yaw, pitch} = c;
+  // A gun breathes on its own. Only what the player turned counts here.
+  const c = m.sim.activeCat(), base = () => { const [x, y] = m.sim.turn.sway || [0, 0]; return [c.yaw - x, c.pitch - y]; };
+  const [yaw, pitch] = base();
   act(); run(m, 1);
-  return [angle(c.yaw, yaw), c.pitch - pitch];
+  const now = base();
+  return [angle(now[0], yaw), now[1] - pitch];
 };
 test('Q aiming with keys runs at 1.3 times the sim rate, SHIFT and a zoomed scope stay fine', () => {
   for (const [label, weapon, precise, factor] of [

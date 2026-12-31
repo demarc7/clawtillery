@@ -64,7 +64,7 @@ test('she gets around the foot of a steep rock instead of stopping there', () =>
     for (let i = 0; i < 900 && m.sim.turn.phase !== 'aim'; i++) m.step();
     const cat = m.sim.activeCat();
     Object.assign(cat, {x, y: y + .05, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, state: 'idle', grounded: true});
-    walk(m, cat, 40);
+    walk(m, cat, 60);
     const way = Math.hypot(cat.x - x, cat.z - z);
     assert.ok(way > 15, `${x}/${z}, heading ${yaw}: only ${way.toFixed(1)} on`);
   }

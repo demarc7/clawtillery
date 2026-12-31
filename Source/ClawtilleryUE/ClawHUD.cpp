@@ -87,7 +87,7 @@ namespace ClawHudUtil
 	static const FLinearColor Alarm = Srgb(255, 84, 84);
 
 	constexpr float Tau = 6.2831853f;
-	constexpr float WorldSize = 1600.f; // simulation units
+	constexpr float WorldSize = 1600.f; // simulation units, for a match that does not name its field
 	constexpr float TagLift = 34.f;     // simulation units above the cat position
 	constexpr float NameLight = .32f;  // least luminance of a name in its team colour, Tools/TeamRead70.test.cjs checks it
 	constexpr float TagInset = 8.f;     // layout units kept free between a cat tag and the screen edge
@@ -866,6 +866,7 @@ void AClawHUD::DrawHUD()
 	else if (bArsenal) { DrawArsenal(); }
 	else
 	{
+		if (bOverview) { DrawMapCrates(); }
 		DrawCatTags();
 		DrawGoal();
 		if (!bOverview) { DrawReticle(); }
@@ -1421,6 +1422,31 @@ void AClawHUD::TakeChart(const TSharedPtr<FJsonObject>& Next)
 		[Upload](uint8*,const FUpdateTextureRegion2D*){ (void)Upload; });
 }
 
+void AClawHUD::DrawMapCrates()
+{
+	using namespace ClawHudUtil;
+	const TArray<FVal>* Crates = GetList(Frame, TEXT("crates"));
+	if (!Crates) { return; }
+	for (int32 i = 0; i + 3 < Crates->Num(); i += 4)
+	{
+		// The middle of the box, in the units of Unreal like the tags of the cats.
+		const FVector Place((*Crates)[i]->AsNumber() * 2., (*Crates)[i + 2]->AsNumber() * 2., ((*Crates)[i + 1]->AsNumber() + 10.) * 2.);
+		const FVector Screen = Project(Place);
+		if (Screen.Z <= 0.) { continue; }
+		const float X = static_cast<float>(Screen.X) / Unit, Y = static_cast<float>(Screen.Y) / Unit;
+		if (X < 20.f || X > ViewW - 20.f || Y < 20.f || Y > ViewH - 20.f) { continue; }
+		const float New = FMath::Clamp(static_cast<float>((*Crates)[i + 3]->AsNumber()), 0.f, 1.f);
+		Disc(X, Y, 22.f, Solid);
+		Ring(X, Y, 22.f, New > 0.f ? Gold : Cream, New > 0.f ? 4.f : 2.f);
+		if (New > 0.f)
+		{
+			const float Beat = FMath::Frac(SimTime * 1.1f);
+			Ring(X, Y, 24.f + 22.f * Beat, Gold.CopyWithNewOpacity(FMath::Min(1.f, New * 3.f) * (1.f - Beat)), 4.f);
+		}
+		Badge(EClawIcon::Crate, X, Y, 38.f);
+	}
+}
+
 void AClawHUD::DrawMinimap()
 {
 	using namespace ClawHudUtil;
@@ -1438,13 +1464,31 @@ void AClawHUD::DrawMinimap()
 		Fill(Grid, Left + Pad + Inner * i * .25f, Top + Pad, 1.f, Inner);
 		Fill(Grid, Left + Pad, Top + Pad + Inner * i * .25f, Inner, 1.f);
 	}
-	auto MapX = [=](double Value) { return Left + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
-	auto MapY = [=](double Value) { return Top + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / WorldSize, 0.f, 1.f); };
-	if (const TArray<FVal>* Supplies=GetList(Frame,TEXT("supplies")))
+	// Maps differ in size, see chart() in Host.cjs. The picture always covers the whole field.
+	float FieldW = WorldSize, FieldD = WorldSize;
+	if (const TArray<FVal>* Field = GetList(Frame, TEXT("field")); Field && Field->Num() == 2)
 	{
-		for (int32 i=0;i+1<Supplies->Num();i+=2)
+		FieldW = FMath::Max(1.f, static_cast<float>((*Field)[0]->AsNumber()));
+		FieldD = FMath::Max(1.f, static_cast<float>((*Field)[1]->AsNumber()));
+	}
+	auto MapX = [=](double Value) { return Left + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / FieldW, 0.f, 1.f); };
+	auto MapY = [=](double Value) { return Top + Pad + Inner * FMath::Clamp(static_cast<float>(Value) / FieldD, 0.f, 1.f); };
+	// x, y, z and how new it is, see chart() in Host.cjs. The rings lie below all crate symbols.
+	if (const TArray<FVal>* Crates=GetList(Frame,TEXT("crates")))
+	{
+		for (int32 i=0;i+3<Crates->Num();i+=4)
 		{
-			Badge(EClawIcon::Crate,MapX((*Supplies)[i]->AsNumber()),MapY((*Supplies)[i+1]->AsNumber()),25.f);
+			const float New=FMath::Clamp(static_cast<float>((*Crates)[i+3]->AsNumber()),0.f,1.f);
+			if (New<=0.f) { continue; }
+			const float Beat=FMath::Frac(SimTime*1.1f);
+			Ring(MapX((*Crates)[i]->AsNumber()),MapY((*Crates)[i+2]->AsNumber()),12.f+9.f*Beat,Gold.CopyWithNewOpacity(FMath::Min(1.f,New*3.f)*(1.f-Beat)),3.f);
+		}
+	}
+	if (const TArray<FVal>* Crates=GetList(Frame,TEXT("crates")))
+	{
+		for (int32 i=0;i+3<Crates->Num();i+=4)
+		{
+			Badge(EClawIcon::Crate,MapX((*Crates)[i]->AsNumber()),MapY((*Crates)[i+2]->AsNumber()),25.f);
 		}
 	}
 	for (int32 i = 0; i < Cats.Num(); ++i)
@@ -2969,6 +3013,8 @@ void AClawHUD::DrawGuide()
 	const FHint* Hints = bBotTurn ? Spectate : bWatch ? NetWatch : bMap ? Survey + SurveySkip : bAce ? Pilot : bVac ? Remote : bSettle ? Pass : bRope ? Rope : bRun ? (bNet ? NetFlee : Flee) : bOwn ? Own : bNet && !bArsenal ? NetPlay : bSetup ? Config : bOver ? Finish : bArsenal ? Menu : Play;
 	const int32 Count = bBotTurn ? UE_ARRAY_COUNT(Spectate) : bWatch ? UE_ARRAY_COUNT(NetWatch) : bMap ? UE_ARRAY_COUNT(Survey) - SurveySkip : bAce ? UE_ARRAY_COUNT(Pilot) : bVac ? (bFlee ? UE_ARRAY_COUNT(Remote) : 1u) : bSettle ? UE_ARRAY_COUNT(Pass) : bRope ? RopeCount : bRun ? UE_ARRAY_COUNT(Flee) : bOwn ? OwnCount : bNet && !bArsenal ? UE_ARRAY_COUNT(NetPlay) : bSetup ? UE_ARRAY_COUNT(Config) : bOver ? UE_ARRAY_COUNT(Finish) : bArsenal ? MenuCount : UE_ARRAY_COUNT(Play);
 
+	// During a match the row of keys only belongs to the first mission. The manual explains the rest.
+	if (!bSetup && !bOver && !bArsenal && Hints != NetWatch && MissionNo != 1) { return; }
 	if (Hints == Finish) BlockMenu(EClawLayer::Result);
 	if (Hints == NetWatch) BlockMenu(EClawLayer::Watch);
 	const bool bDocked = !bSetup && !bArsenal;

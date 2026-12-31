@@ -21,12 +21,12 @@ const core = (() => {
 
 // The places of MENU_ROWS in Host.cjs, which lists every weapon exactly once.
 const IDS = ('yarnRocket clawShotgun alleySMG sniper iceCannon flamethrower fishbone purrwave ' +
-  'hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm ' +
-  'laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat ' +
-  'pawSwipe slugger blowDryer hoover mintMist wool kamikaze disco ' +
+  'hairball catnipCluster saintBell milkBomb tunaTnt chainTuna litter sardineSwarm mouseTrap ' +
+  'laserMissile tomcatAce roboVac hound trojan dot ufo luckyCat mamaHam ' +
+  'pawSwipe slugger blowDryer hoover wool kamikaze disco ' +
   'fishStrike sunbeam bigPaw thunder meteorStorm tsunami nova royalClaw midnight ' +
   'yarnSwing jetpack teleport flap parachute scratchDig zoomies swap ' +
-  'mouseTrap plank hideBox deflector magnet life skip mamaHam').split(' ');
+  'hideBox deflector magnet life plank mintMist skip').split(' ');
 
 const NAMES = {
   // core/sim.js
@@ -173,8 +173,8 @@ test('arsenal: an unknown weapon stays untouched', () => {
 
 test('arsenalRows: all seven groups in their order', () => {
   assert.deepEqual(english(freeze({arsenalRows: ['Schusswaffen', 'Bomben & Timer', 'Lenkung & Jagd', 'Nahkampf',
-    'Fernangriffe', 'Bewegung', 'Spezial']})).arsenalRows,
-  ['Guns', 'Bombs & Timers', 'Guided & Hunting', 'Melee', 'Long Range', 'Movement', 'Special']);
+    'Fernangriffe', 'Utility: Reise', 'Utility: Schutz']})).arsenalRows,
+  ['Guns', 'Bombs & Timers', 'Guided & Hunting', 'Melee', 'Long Range', 'Utility: Travel', 'Utility: Defense']);
 });
 
 test('arsenalView: only the words on the slots change', () => {
@@ -187,6 +187,7 @@ test('arsenalView: only the words on the slots change', () => {
 test('weaponWhy: every line of lockReason', () => {
   for (const [german, expected] of [
     ['Ab Runde 3 einsatzbereit', 'Available from round 3'],
+    ['Nur eine Utility pro Zug', 'Only one utility per turn'],
     ['Nur eine Minzwolke pro Zug', 'Only one Catnip Cloud per turn'],
     ['Nur ein Platztausch pro Zug', 'Only one swap per turn'],
     ['Nachschub: Waffenkiste', 'Resupply: Weapon Crate'],

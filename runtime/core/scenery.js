@@ -1837,6 +1837,7 @@
     for(let i=0;i<4;i++){
       const side=new Node('elevation '+i), motion=[];
       side.pos=origins[i];side.rot[1]=i*PI/2;root.add(side);
+      CT.spread(id)?.backdrop(side,L.waterLevel);
       const add=(name,geometry,glow=0)=>{
         const mesh=geometry instanceof Builder?geometry.build():geometry;
         const n=new Node(name,mesh);

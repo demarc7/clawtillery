@@ -9,7 +9,9 @@ function match(t,level){
  h.frame({width:1280,height:720,steps:0,inputs:[],quality:'low',init:{level,seed:8066,scheme:'mayhem',players:2,catsPerTeam:1,bots:0,voice:'off'}});
  const sim=h.match.sim;
  for(let i=0;i<600&&sim.turn.phase!=='aim';i++)step(1);
- const place=(x,y,z,yaw)=>{Object.assign(sim.activeCat(),{x,y,z,yaw,vx:0,vy:0,vz:0});sim.turn.timer=60;step(60);};
+ // Places are given on the plan of the map, which is wider in the game.
+ const wide=globalThis.CT.spread(level);
+ const place=(x,y,z,yaw)=>{[x,y,z]=wide.point([x,y,z]);Object.assign(sim.activeCat(),{x,y,z,yaw,vx:0,vy:0,vz:0});sim.turn.timer=60;step(60);};
  return {sim,step,place,court:h.scene.view.courtyard,view:h.scene.view};
 }
 const drawn=court=>court.root.children.map(n=>n.mesh.data);

@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Match} = require('../runtime/Match.cjs');
 
-const DT = 1 / 60, TURN = 2.4 * DT, TILT = 1.3 * DT, STEP = 94 * DT, MOUSE = .0047775;
+const DT = 1 / 60, TURN = 2.4 * DT, TILT = 1.3 * DT, STEP = 63 * DT, MOUSE = .0047775;
 const HELD = ['left', 'right', 'up', 'down', 'precise', 'fwd', 'back', 'jumpHeld'];
 const ACTS = ['jump', 'backflip', 'aim', 'fireDown', 'fireUp', 'cancelCharge'];
 

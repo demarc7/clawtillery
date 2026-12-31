@@ -2,6 +2,21 @@ Clawtillery for Windows · Notes on This Test Version
 
 New in This Version
 
+Cats walk more slowly. Tap jump twice within 0.4 seconds for a backflip.
+Use one utility and one weapon per turn. Hold Shift to steady your aim.
+
+Eight maps have more space. The tsunami adjusts to the height of the map.
+New crates light up on the map. A utility crate can give you double or,
+on rare occasions, triple damage for the current turn.
+
+Local matches replay exceptional hits. During a replay, press S to save it
+or Space to skip. In the arsenal, press R for saved clips or X to toggle
+the killcam. Online matches keep their usual attack speed and skip replays.
+
+Everyone in an online match needs the same version.
+
+From the Previous Version
+
 Artillery now starts with one Lucky Cat and one Wellness Ham.
 Alley Brawl gets Primal Purr and Trading Places. Campaign missions
 keep their original supplies.
@@ -15,9 +30,7 @@ Cats can step back to jump past low ledges. When you aim Scratch
 Tunnel too high over bare ground, a hint lets you try again without
 spending the charge or ending your turn.
 
-Everyone in an online match needs the same version.
-
-From the Previous Version
+Earlier updates
 
 Press F2 and pick Crate Craze. You start with a Yarn Rocket and a Paw
 Nudge. With automatic drops, two weapon crates are waiting when you

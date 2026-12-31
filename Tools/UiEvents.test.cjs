@@ -42,7 +42,7 @@ const FIXED=['Alle raus. Unentschieden!','Ab nächster Runde steigt das Wasser d
   'Alle sind baden gegangen!','Die Duchess kontert! Raus aus dem Ring.','Baum umkämpft! Diesen Zug gibt es keinen Punkt.',
   'Der Kratzbaum gehört euch!','Baum erreicht!','Baum verfehlt','Ins Wasser gefallen!','Landung verpatzt!',
   'Punkteziel erreicht!','Punkteziel verfehlt','Volltreffer!','Erwischt!','Knapp daneben?','Keine Munition!',
-  'Nur eine Minzwolke pro Zug.','Nur ein Platztausch pro Zug.','Der Mitternachtskater ist schon wach.','Der Mitternachtskater erwacht. Noch drei Glockenschläge.','Erster Glockenschlag. Noch zwei.','Zweiter Glockenschlag. Noch einer!','Die Maske ist zerbrochen. Jetzt sucht er den Träger!','Mama ruft: Wellness-Schinken ist fertig!','Schon ausgerüstet.','Bereits aktiv.','Frische Beute · +1 s Rückzug','Goldkiste zerstört!',
+  'Nur eine Utility pro Zug.','Nur eine Minzwolke pro Zug.','Nur ein Platztausch pro Zug.','Der Mitternachtskater ist schon wach.','Der Mitternachtskater erwacht. Noch drei Glockenschläge.','Erster Glockenschlag. Noch zwei.','Zweiter Glockenschlag. Noch einer!','Die Maske ist zerbrochen. Jetzt sucht er den Träger!','Mama ruft: Wellness-Schinken ist fertig!','Schon ausgerüstet.','Bereits aktiv.','Frische Beute · +1 s Rückzug','Goldkiste zerstört!',
   'Falle! Schnell weg von der Kiste!','Schaden abgefangen!','Zwei Runden ohne Treffer. Teleporter nachgefüllt!',
   'Wähle ein Ziel auf der Karte.','Setze zuerst den Laserpunkt auf der Karte.',
   'Hier ist kein Boden. Markiere Land oder eine Katze.','Fische im Anflug!','Der Sonnenstrahl kommt …','Saugroboter gestartet!',
