@@ -115,13 +115,19 @@ for (const calmCamera of [false, true]) test(`the camera shows every landing${ca
     while (s.turn.show === show) {
       const now = Math.max(0, show.shots.findLastIndex(p => s.time - show.at >= p.from));
       for (const e of host.events) if (e.e === 'crateLand') {
-        assert.ok(angle(frame.camera, [e.x, e.y + 10, e.z]) < .36, 'the landing is in the picture');
+        if (calmCamera) {
+          assert.notEqual(frame.cameraCue,'crate');
+          assert.ok(frame.crates.some((x,k)=>k%4===0 && x===e.x && frame.crates[k+2]===e.z),'landing marked on the map');
+        } else {
+          assert.equal(frame.cameraCue,'crate');
+          assert.ok(angle(frame.camera, [e.x, e.y + 10, e.z]) < .36, 'the landing is in the picture');
+        }
         seen++;
       }
       if (last && now === shot) {
         const step = Math.hypot(...frame.camera.pos.map((v, i) => v - last.pos[i]));
-        assert.ok(step < (calmCamera ? 1e-6 : 1), 'the lens stands');
-        if (calmCamera) assert.deepEqual(frame.camera.target, last.target);
+        if (calmCamera) assert.equal(host.scene.crateShow.shot, null, 'no cut away from follow');
+        else assert.ok(step < 1, 'the lens stands');
       }
       shot = now; last = frame.camera;
       frame = go();

@@ -1,5 +1,17 @@
 Clawtillery für Windows x64 · Unreal-Prototyp
 
+Auf der Startseite
+
+P oder Enter beginnt die erste Mission oder setzt die Kampagne fort.
+F2 öffnet das freie Spiel. Über das Haus oder Pos1 kommst du aus der
+Einrichtung zurück zur Startseite. R wählt eine schnelle Runde.
+G öffnet den Schießstand. Mit F5 wiederholst du denselben Versuch.
+J startet den Wochenwurf. Zum Vergleichen dieselbe Spielversion verwenden.
+H startet die Hofmeisterschaft für zwei Teams an diesem PC. Nach Hdorf
+wählt das unterlegene Team mit 1 oder 2 Casa oder Graz. Zwei Siege genügen.
+Bei Remis mit F5 wiederholen. Die Serie wird nicht im Profil gespeichert.
+O öffnet die Optionen, F1 die Teamgestaltung. U öffnet den Updater.
+
 Spiel aktualisieren
 
 Im Spiel F2 und dann U drücken oder rechts neben „Team anpassen“ auf
@@ -19,7 +31,7 @@ Deine Teams und Einstellungen in Clawtillery.json werden mitgenommen.
 Neu.txt enthält eine Kurzanleitung und Hilfe zum Versionswechsel.
 Den gesamten Ordner entpacken und ClawtilleryUE.exe starten. Der Unterordner
 ClawtilleryUE\runtime muss mit dabei sein. Die Simulation startet als eigener
-lokaler Prozess. Beim Start erscheint die Match-Einrichtung. Im Hintergrund
+lokaler Prozess. Beim Start erscheint die Startseite. Im Hintergrund
 steht bereits ein Match mit den gespeicherten Einstellungen bereit,
 Esc führt direkt dorthin.
 
@@ -194,8 +206,10 @@ Gut zu wissen für Online-Partien
 - Namen und Aussehen stammen vom ersten Team der eigenen Clawtillery.json.
   Die Farbe richtet sich nach dem Platz. Gespeicherte Profile werden nicht
   überschrieben.
-- Nach einem kurzen Netzaussetzer ist die Rückkehr 45 Sekunden lang möglich.
-  Das Spiel muss dafür durchgehend laufen.
+- Bei einem Netzaussetzer versucht das Spiel 45 Sekunden lang, die Verbindung
+  wiederherzustellen. In der Lobby ist dein Platz 15 Sekunden reserviert.
+  Danach kann ihn ein anderer Gast übernehmen. In einer laufenden Partie
+  warten alle bis zu 45 Sekunden auf dich. Lass das Spiel dabei offen.
 - Bei einem Verbindungsstau stoppt das Spiel gehaltene Eingaben. Nach der
   Rückkehr die Taste bei Bedarf erneut drücken.
 - Ohne Revanche schließt der Raum, sobald alle das Ergebnis bestätigt haben,

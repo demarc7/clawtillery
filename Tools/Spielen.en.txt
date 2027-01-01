@@ -1,5 +1,17 @@
 Clawtillery for Windows x64 · Unreal Prototype
 
+Home screen
+
+Press P or Enter to start the first mission or continue your campaign.
+F2 opens custom match setup. Use the house icon or Home to return to
+the home screen from setup. R selects a quick round.
+G opens the practice range. Press F5 to retry the same shot.
+J starts the weekly shot. Use the same game build to compare scores.
+H starts a Courtyard Cup for two teams on this PC. After Hdorf, the losing
+side picks Casa or Graz with 1 or 2. First to two wins. F5 replays a draw.
+Cup scores last for this series only. O opens options, F1 edits teams
+and U opens the updater.
+
 Updating the game
 
 In the game, press F2 and then U, or click "Updates" to the right of
@@ -19,7 +31,7 @@ Your teams and settings in Clawtillery.json are carried over.
 Neu.en.txt contains a quick guide and help with switching versions.
 Extract the entire folder and start ClawtilleryUE.exe. The subfolder
 ClawtilleryUE\runtime must be included. The simulation starts as its own
-local process. Match setup appears on launch. A match with your saved
+local process. The home screen appears on launch. A match with your saved
 settings is already waiting in the background, and Esc takes you
 straight to it.
 
@@ -188,8 +200,9 @@ Leave with F10. When the host does this, the room closes for everyone.
 Good to know for online matches
 - Names and looks come from the first team in your own Clawtillery.json.
   The color depends on the slot. Saved profiles are not overwritten.
-- After a brief network dropout, you can return for 45 seconds.
-  The game must keep running the whole time.
+- After a disconnect, the game tries to reconnect for 45 seconds. The lobby
+  reserves your seat for 15 seconds. Another guest can then take it. During
+  a match, everyone waits up to 45 seconds for you. Keep the game open.
 - If the connection is congested, the game stops held inputs. After
   reconnecting, press the key again if needed.
 - Without a rematch, the room closes as soon as everyone has confirmed the

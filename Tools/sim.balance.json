@@ -851,5 +851,37 @@
   {
     "find": "              this._jump(cat, true);\n              cat.vy -= gravity(this.level) * elapsed;",
     "replace": "              this._jump(cat, true);\n              // However late the second press comes, the flip tops out at the same height and lands behind the take-off.\n              const g = gravity(this.level), rise = cat.jumpY + cat.vy * cat.vy / (2 * g) - cat.y, back = fwd(cat.yaw);\n              cat.vy = Math.sqrt(Math.max(0, 2 * g * rise));\n              cat.vx -= back[0] * 120 * elapsed; cat.vz -= back[1] * 120 * elapsed;"
+  },
+  {
+    "find": "      this.scheme = scheme;",
+    "replace": "      this.scheme = scheme;\n      this.precisionWeapon = cfg.mode==='precision' ? CT.MISSIONS?.[cfg.mission]?.precisionWeapon : undefined;"
+  },
+  {
+    "find": "      const attack=(id==='bigPaw'||id==='mouseTrap'||id==='litter')",
+    "replace": "      const attack=(id==='bigPaw'||id==='mouseTrap'||id==='litter'||id===this.precisionWeapon)"
+  },
+  {
+    "find": "    damage(c, amt, sourceId, passive=false, attack, fall=false) {",
+    "replace": "    // The rocket lesson follows one attack through blasts, falls and water.\n    // Later precision missions keep their original turn-based scoring.\n    _countsForPrecision(c,sourceId,attack) {\n      if(this.cfg.mode!=='precision'||c.team===0)return false;\n      if(!this.precisionWeapon)return this.turn.team===0;\n      return attack?.weapon===this.precisionWeapon && attack.sourceId===sourceId && this.catById(sourceId)?.team===0;\n    }\n\n    damage(c, amt, sourceId, passive=false, attack, fall=false) {"
+  },
+  {
+    "find": "      if (this.cfg.mode==='precision' && this.turn.team===0 && c.team!==0) this.arena.damage+=Math.min(c.hp,amt);",
+    "replace": "      if (this._countsForPrecision(c,sourceId,attack)) this.arena.damage+=Math.min(c.hp,amt);"
+  },
+  {
+    "find": "      if(!tide && this.cfg.mode==='precision' && turn.team===0 && c.team!==0)this.arena.damage+=c.hp;",
+    "replace": "      if(!tide && this._countsForPrecision(c,c.knockSource,c.knockAttack))this.arena.damage+=c.hp;"
+  },
+  {
+    "find": "        const heal=o.type==='health'?25:15;",
+    "replace": "        let heal=o.type==='health'?25:15;\n        // In the opening lesson both medkits and empty supply pools stop at starting HP.\n        if(this.cfg.mission===0)heal=Math.min(heal,Math.max(0,this.cfg.hp-c.hp));"
+  },
+  {
+    "find": "  class Sim {",
+    "replace": "  // A courtyard can face a wall even when the point itself is perfectly playable.\n  // Prefer a lane with room for the boom behind the cat. Never consult opponents,\n  // crates, team colours or random numbers. The barrel and the first view agree.\n  function faceLane(s) {\n    const c=s.activeCat(),level=s.level.id??s.cfg.level;\n    if(!c||s.cfg.mission!=null||s.cfg.layout||s.cfg.mode!=='classic'||\n       !['casa','hdorf','tankstelle','b54','harbor','lounge'].includes(level))return;\n    const eye=[c.x,c.y+5,c.z],surface=CT.aimSurface(s);\n    const open=(a,back=false)=>{\n      const dx=Math.cos(a),dz=Math.sin(a),limit=back?132:490;\n      for(let d=12;d<limit;d+=10){\n        const x=eye[0]+dx*d,y=eye[1]+(back ? .22 : .025)*d,z=eye[2]+dz*d;\n        if(surface.sphereHit(x,y,z,5)||!back&&(x<0||x>s.level.width||z<0||z>s.level.depth))return d;\n      }\n      return limit;\n    };\n    const yaw=c.yaw;\n    // The model settles a few units between its spawn and the first aim.\n    const blocked=yaw=>[c.y,c.y-4].some(y=>CT.castHint(surface,{...c,y,yaw},'yarnRocket')==='blocked');\n    if(!blocked(c.yaw)&&(level==='harbor'||(open(yaw)>285&&open(yaw+Math.PI)>112&&Math.min(open(yaw-.18),open(yaw+.18))>90)))return;\n    let best=-Infinity;\n    for(let i=-8;i<=8;i++){\n      const a=yaw+i*Math.PI/12;\n      // At a dead end a long lane behind the team may face the edge of the\n      // map. Reward safe exits towards the middle over aiming out of play.\n      const lane=open(a),inwards=Math.cos(a-Math.atan2(s.level.depth/2-c.z,s.level.width/2-c.x));\n      const score=Math.min(lane,330)+.25*(open(a-.33)+open(a+.33))+open(a+Math.PI)\n        +220*inwards-12*Math.abs(i)-(lane<110?360:0)-(blocked(a)?1200:0);\n      if(score>best){best=score;c.yaw=Math.atan2(Math.sin(a),Math.cos(a));}\n    }\n  }\n\n  class Sim {"
+  },
+  {
+    "find": "      this.bill=null;\n      this._nextTurn();",
+    "replace": "      this.bill=null;\n      this._nextTurn();\n      faceLane(this);"
   }
 ]

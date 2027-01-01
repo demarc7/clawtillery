@@ -622,9 +622,12 @@ CT.installCourtyard=function(view){
         const c=['567739','637734','89933e','3b6533'][i%4];
         m.ball(u,160,v,8,h,7,c,5,3);
         if(detailed)for(let k=0;k<6;k++)leaf(m,u,159,v,k*2.39+i,8,7+5*hash(i+k),2.1,c,'829840');
-        if(i%4<2)for(let k=0;k<3;k++){
-          const a=k*tau/3;
-          m.ball(u+4*cos(a),162+h,v+4*sin(a),2.5,2.1,2.5,['ffcc25','ea687c','fff1bb'][i%3],5,3);
+          const q=hash(u+z),count=q<.3?0:q<.7?2:3;
+          for(let k=0;k<count;k++){
+            const a=k*tau/count+q*PI,r=1.6+hash(k+u),px=u+4*cos(a),pz=v+4*sin(a),py=161+h+q*3;
+            const hue=['ffcc25','ea687c','fff1bb','ab8cda','ff9965'][Math.floor(hash(u*.13+z)*4.999)];
+            m.ball(px,py,pz,r,r*.75,r,hue,5,3);
+            if(detailed)m.ball(px,py+r*.63,pz,r*.45,r*.34,r*.45,'f8b745',5,3);
         }
       });
     }

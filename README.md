@@ -8,6 +8,8 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 ## Schnellstart
 
+**Lokale Testfassung im Quellcode** · Auf der Startseite öffnet **G** den Schießstand, **J** den Wochenwurf und **H** die Hofmeisterschaft für zwei Teams an einem PC. **F5** wiederholt einen Übungsschuss mit gleichem Wind und Gelände. **Pos1** führt aus der Match-Einrichtung zurück zur Startseite. Der unten verlinkte öffentliche Download ist noch die vorige Version.
+
 [Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261231-111251/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
 
 **Neu im Spiel** · Zweimal kurz die Leertaste drücken und die Katze macht einen Rückwärtssalto. Lokale Partien zeigen besondere Treffer noch einmal. Mit S speicherst du die Szene, mit Tab und R siehst du sie wieder.
@@ -133,7 +135,7 @@ F10 und danach Enter verlässt die Online-Partie. Esc bricht die Abfrage ab.
 **Gut zu wissen**
 
 - Namen und Aussehen stammen vom ersten Team der eigenen `Clawtillery.json`. Die Farbe richtet sich nach dem Platz. Gespeicherte Profile werden nicht überschrieben.
-- Nach einem kurzen Netzaussetzer ist die Rückkehr 45 Sekunden lang möglich. Der Raum wartet in dieser Zeit auf den Gast. Bei endgültigem Ausfall endet die Partie. Ein vorab für die Revanche offener Raum kann anschließend mit zwei oder drei Anwesenden neu besetzt werden. Nach einem Platzwechsel erneut zustimmen. Das Spiel muss dafür durchgehend laufen.
+- Bei einem Netzaussetzer versucht das Spiel 45 Sekunden lang, die Verbindung wiederherzustellen. In der Lobby ist der Platz 15 Sekunden reserviert. Danach kann ihn ein anderer Gast übernehmen. In einer laufenden Partie warten alle bis zu 45 Sekunden auf den Gast. Bei endgültigem Ausfall endet die Partie. Ein vorab für die Revanche offener Raum kann anschließend mit zwei oder drei Anwesenden neu besetzt werden. Nach einem Platzwechsel erneut zustimmen. Das Spiel muss dafür durchgehend laufen.
 - Gemeinsame Partien mit der Browserversion und ein Wechsel des Hosts sind nicht möglich.
 
 **Sicherheit für den Host**

@@ -1,0 +1,14 @@
+[
+  {
+    "find": "      level: 'backyard', seed: 1101, goal: 'win', limit: 0, cats: 2, hp: 100, cpu: 1, scheme: 'standard', sky: 'day', weather: 'clear' },",
+    "replace": "      level: 'backyard', seed: 1198, goal: 'win', limit: 0, cats: 2, hp: 100, cpu: 1, scheme: 'standard', sky: 'day', weather: 'clear' },"
+  },
+  {
+    "find": "      level: 'backyard', seed: 1137, goal: 'precision', limit: 25, cats: 3, hp: 100, cpu: 1, scheme: 'artillery', sky: 'day', weather: 'clear' },",
+    "replace": "      level: 'backyard', seed: 1137, goal: 'precision', precisionWeapon: 'yarnRocket', limit: 25, cats: 3, hp: 100, cpu: 1, scheme: 'artillery', sky: 'day', weather: 'clear' },"
+  },
+  {
+    "find": "    { title: \"Drachenjagd\", story: \"Optional: Im großen Baum in der Mitte hängt ein Drachen in Fischform fest. Sei zuerst dort und hol ihn auf die Veranda. Braucht kein Mensch. Darum geht's aber nicht.\",",
+    "replace": "    { title: \"Drachenjagd\", story: \"Optional: Im großen Baum in der Mitte hängt ein Drachen in Fischform fest. Kletter rechtzeitig zum Drachen hinauf. Braucht kein Mensch. Darum geht's aber nicht.\","
+  }
+]

@@ -269,6 +269,30 @@ const summary = crates => {
 };
 
 // ------------------------------------------------------------ tests
+// Optional release-lab speedup. Run the same 42 independent surveys in
+// separate V8 isolates. Keep the aggregate assertions in this process.
+const {Worker, workerData, parentPort} = require('node:worker_threads');
+if (workerData?.cratePath) {
+  parentPort.postMessage(inspect(...workerData.cratePath));
+  return;
+}
+const lanes = Math.min(8, Number(process.env.CLAW_ROUTE_WORKERS) | 0);
+if (lanes > 1) test.before(async () => {
+  const queue = CT.Levels.list.flatMap(({id}) => SEEDS.map(seed => [id, seed]));
+  await Promise.all(Array.from({length: lanes}, async () => {
+    while (queue.length) {
+      const cratePath = queue.pop(), key = cratePath.join('/');
+      await new Promise((resolve, reject) => {
+        const worker = new Worker(__filename, {workerData: {cratePath}});
+        worker.once('message', result => surveys.set(key, result));
+        worker.once('error', reject);
+        worker.once('exit', code => code || surveys.get(key)?.label !== key
+          ? reject(new Error('Missing route survey ' + key)) : resolve());
+      });
+    }
+  }));
+});
+
 test('the route finder tells walking, jumping and flying apart', () => {
   const {sim} = new Match({...MATCH, level: 'backyard', seed: 11, cratesPerRound: 0});
   // Home, a step of 40 on it, an island behind a gap of 90 and a tower far above every jump.

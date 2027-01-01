@@ -21,7 +21,9 @@ class CrateShow {
     this.signs(view,ui);
     const {state}=view,{show}=state.turn;
     // Map, menu and sight belong to the player.
-    if(!show||ui.targetMode||ui.aimMode||ui.inMenu||state.turn.phase!=='start'){this.key='';this.shot=null;return camera;}
+    // Calm mode keeps the follow lens throughout. Falling crates are already
+    // marked on the map. Neither the timed landing nor its sound is skipped.
+    if(!show||ui.calmCamera||ui.targetMode||ui.aimMode||ui.inMenu||state.turn.phase!=='start'){this.key='';this.shot=null;return camera;}
     const t=state.time-show.at,i=Math.max(0,show.shots.findLastIndex(s=>t>=s.from)),shot=show.shots[i];
     const boxes=shot.ids.map(id=>state.objs.find(o=>o.id===id&&!o.dead)).filter(Boolean),key=show.at+'/'+i;
     if(key!==this.key) {
@@ -32,10 +34,10 @@ class CrateShow {
     const {pos,at}=this.shot,drop=boxes.filter(o=>!o.landed),target=[...at];
     // A slow tilt takes the crate down to the ground. The lens itself stands still.
     const high=drop.length?Math.max(...drop.map(o=>o.y))-this.shot.floor:0;
-    if(!ui.calmCamera)target[1]+=.5*Math.min(high,96);
-    const push=ui.calmCamera?0:.06*smooth((t-shot.from)/(shot.to-shot.from));
+    target[1]+=.5*Math.min(high,96);
+    const push=.06*smooth((t-shot.from)/(shot.to-shot.from));
     const eye=pos.map((x,k)=>x+push*(at[k]-x)),fov=VIEW.fov;
-    if(this.jolt&&!ui.noShake&&!ui.calmCamera) {
+    if(this.jolt&&!ui.noShake) {
       const kick=this.jolt.force*Math.exp(-9*this.jolt.age)*Math.sin(46*this.jolt.age);
       target[1]+=kick;
     }
@@ -106,14 +108,16 @@ class CrateShow {
     }
   }
 }
-// A lens with a clear line to every landing place, on the side it comes from. Without one it looks from above.
+// Prefer the next shooter's viewing direction. Try raising the lens before
+// swinging round the crate, retaining a clear sight line to every landing.
 function frameOf({state,renderer},boxes,camera) {
   const {terrain,turn}=state,surface=CT.aimSurface(state),n=boxes.length;
   const spots=boxes.map(o=>[o.x,terrain.topAt(o.x,o.z)+11,o.z]),mid=[0,1,2].map(i=>spots.reduce((s,p)=>s+p[i],0)/n);
   const spread=Math.max(...spots.map(p=>Math.hypot(...minus(p,mid))));
   const {clientWidth:w,clientHeight:h}=renderer.canvas,half=Math.tan(VIEW.fov/2)*Math.min(1,w/h);
   const full=Math.min(VIEW.far,Math.max(VIEW.near,(spread+VIEW.room)/half*.75));
-  const from=minus(camera.pos,mid),yaw=Math.atan2(from[2],from[0]);
+  const cat=state.cats.find(c=>c.id===turn.catId),from=minus(camera.pos,mid);
+  const yaw=Number.isFinite(cat?.yaw)?cat.yaw+Math.PI:Math.atan2(from[2],from[0]);
   const clear=(eye,p)=>{
     const ray=minus(p,eye),len=Math.hypot(...ray),dir=ray.map(x=>x/len);
     if(terrain.rayCast(eye,dir,len-9))return false;
@@ -121,7 +125,7 @@ function frameOf({state,renderer},boxes,camera) {
     return true;
   };
   let best=null;
-  for(const far of [full,full*.72])for(const lift of VIEW.lifts)for(const way of VIEW.ways) {
+  for(const way of VIEW.ways)for(const lift of VIEW.lifts)for(const far of [full,full*.72]) {
     const a=yaw+way,out=far*Math.cos(lift),eye=[mid[0]+out*Math.cos(a),mid[1]+far*Math.sin(lift),mid[2]+out*Math.sin(a)];
     if(eye[1]<turn.waterLevel+VIEW.lens||surface.sphereHit(...eye,VIEW.lens))continue;
     const seen=spots.filter(p=>clear(eye,p)).length;

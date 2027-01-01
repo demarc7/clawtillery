@@ -218,7 +218,7 @@ async function shoot(table,seat) {
 }
 
 function bench(seat,start={}) {
- const log=[],sent=[],at={round:3,team:1,catId:5,phase:'aim',...start};
+ const log=[],sent=[],zoom=[],at={round:3,team:1,catId:5,phase:'aim',...start};
  const room={seat,config:{},phase:'play',interrupted:false,ended:false,queue:[],inbox:[],
   get state() {return this.phase==='hold'&&this.inbox.length?'play':this.phase;},
   status() {
@@ -237,7 +237,7 @@ function bench(seat,start={}) {
   input(msg) {log.push(plain(msg));return true;}};
  const online=new Online('',{loopback:true});
  online.room=room;online.sensitivities=[1,1];
- online.bridge={match,remote:null,px:.5,py:.5,choice:0,scene:{view:{zoomBy() {}}},
+ online.bridge={match,remote:null,px:.5,py:.5,choice:0,scene:{view:{zoomBy(factor) {zoom.push(factor);}}},
   frame(req) {log.push(...plain(req.inputs));return {};}};
  const ask=(inputs=[],steps=1,mouseSensitivity)=>{
   const {net}=online.frame({width:1280,height:720,quality:'low',steps,inputs,mouseSensitivity});
@@ -246,8 +246,23 @@ function bench(seat,start={}) {
  };
  ask();
  log.length=0;
- return {room,match,at,log,sent,ask};
+ return {room,match,at,log,sent,ask,zoom};
 }
+test('online input: the spectator wheel stays on its own screen across a turn change',()=>{
+ for(const seat of [0,1]) {
+  const {room,match,at,log,sent,ask,zoom}=bench(seat,{team:1-seat});
+  ask([{watchWheel:-1}]);ask([{watchWheel:1}],0);
+  assert.deepEqual(zoom,[1.12,.89]);
+  for(const field of ['menu','targetMode','aimMode']){
+   match.ui[field]=true;ask([{watchWheel:1}]);match.ui[field]=false;
+  }
+  room.phase='hold';ask([{watchWheel:1}]);room.phase='play';
+  assert.deepEqual(zoom,[1.12,.89]);
+  at.team=seat;ask([{watchWheel:-1}]);
+  assert.deepEqual(zoom,[1.12,.89,1.12]);
+  assert.deepEqual(sent,[]);assert.ok(log.every(x=>x.clear),'no remote or active commands');
+ }
+});
 const command=(inputs,extra={})=>({seat:1,round:3,team:1,catId:5,width:1280,height:720,inputs,...extra});
 
 test('live sensitivity belongs to the active player and survives a change of turns',()=>{

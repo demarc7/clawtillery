@@ -6,6 +6,14 @@ Here you can find the changes in every published Windows version, newest first. 
 
 You can update the game via **F2 → Updates → Check for updates**. For an online match, everyone should have the same full version number. [Help with changing versions and transferring your profile](Tools/Versionen.en.md)
 
+## In progress · local Windows test
+
+- The home screen brings together the campaign, practice range, weekly shot, Courtyard Cup and online invitations.
+- Mission 1 starts with a visible opponent and a power marker. Mission 2 counts Yarn Rocket damage. Briefings distinguish solo runs and bosses.
+- Clicking after scrolling confirms your arsenal selection. Jet and weapon hints show the next action.
+- The camera looks for an open lane on tight maps. Calm mode keeps supply drops on the map. Compact nameplates free up space at the edges of the screen.
+- Spectators can zoom locally. The lobby explains seat reservations and reconnects. Disabling the killcam releases its buffer. The game waits briefly for clip saves on exit.
+
 ## December 31, 2026
 
 ### [v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251) · Killcam, bigger maps and recoil

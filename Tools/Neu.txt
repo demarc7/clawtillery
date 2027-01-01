@@ -2,6 +2,17 @@ Clawtillery für Windows · Hinweise zu dieser Testfassung
 
 Neu in dieser Version
 
+Auf der Startseite beginnt P die Kampagne oder setzt sie fort. G öffnet
+den Schießstand. Mit F5 kannst du deinen Schuss bei gleichbleibendem Wind
+und Gelände verbessern. J startet den Wochenwurf. Mit H spielt ihr an
+einem PC um die Hofmeisterschaft. Das erste Team mit zwei Siegen gewinnt.
+
+Die erste Mission hilft beim Dosieren. In der zweiten zählt der Schaden
+der Wollrakete. Im Arsenal bestätigt ein Klick jetzt auch direkt nach
+dem Scrollen die markierte Waffe. Bei ruhiger Kamera bleibt die Ansicht
+beim Kistenabwurf auf deiner Katze. Schau auf die Karte, um die Kiste
+zu finden.
+
 Der Fauch-Jet hat jetzt 15 statt 9 Sekunden Schub. Beim Gleiten sparst du
 Sprit. Mit dem Mausrad kannst du die Kamera weiter zurückziehen.
 

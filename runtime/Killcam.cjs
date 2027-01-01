@@ -123,6 +123,17 @@ class Tape {
     this.now=new Map();                        // the world after the last frame
     this.sets=[];this.fixed=new Map();this.held=new Set();this.ghosts=new Map();
   }
+  // The renderer sends deltas. After a gap, also keep the stationary parts already on screen.
+  // Clone the records because Scene puts old buffers back into its pool on later frames.
+  resume(inline) {
+    for(const [id,rec] of this.scene.last) {
+      const key=rec.readUInt32LE(4),copy=Buffer.from(rec);
+      this.base.set(id,copy);this.sent.set(id,copy);this.now.set(id,copy);
+      if(this.baseVersions.has(key))continue;
+      const v=this.versions.get(key)??version(key,inline.get(key)??null);
+      this.versions.set(key,v);this.baseVersions.set(key,v);
+    }
+  }
   // The scene is about to overwrite the file of a key. A frame on the tape may still show the old one.
   keep(key) {
     const v=this.versions.get(key);
@@ -549,17 +560,30 @@ class Killcam {
     this.on=true;
     try{this.on=JSON.parse(fs.readFileSync(path.join(this.dir,'settings.json'),'utf8')).on!==false;}catch{}
     this.judge=new Judge(match.sim);this.tape=null;this.verdict=null;this.play=null;this.before=null;
+    this.pendingSaves=new Set();
     this.line='';this.lineLeft=0;
   }
   // Online every computer has to show the same turn at the same time. This first version stays out of it.
   local(played) {return !played&&!this.host.remote&&!this.match.record;}
   get busy() {return !!this.play;}
   get wanted() {return this.on&&!this.muted;}
+  releaseTape() {
+    this.tape=this.scene.killTape=this.scene.resumeKillcam=null;
+    this.before=this.verdict=null;this.surveyed=false;
+  }
+  prepare() {
+    if(this.play)return; // finish() first needs the live versions to restore the scene
+    if(!this.wanted&&!this.browse){if(this.tape||this.scene.resumeKillcam)this.releaseTape();return;}
+    if(!this.tape&&this.scene.last.size&&!this.scene.resumeKillcam){
+      this.judge.open(this.match.sim.turn);
+      this.scene.resumeKillcam=new Map();
+    }
+  }
   // After every tick of a local match. True: stop here, the replay comes first.
   tick(events) {
-    if(!this.local())return false;
+    if(!this.local()||!this.wanted)return false;
     const v=this.judge.note(events);
-    if(!v||!this.wanted||!this.tape||this.tape.full||!this.tape.frames.length)return false;
+    if(!v||!this.tape||this.tape.full||!this.tape.frames.length)return false;
     this.verdict=v;
     return true;
   }
@@ -567,6 +591,7 @@ class Killcam {
   tell(text) {this.host.news={text,left:168};}
   toggle() {
     this.on=!this.on;
+    this.prepare();
     try{fs.mkdirSync(this.dir,{recursive:true});fs.writeFileSync(path.join(this.dir,'settings.json'),JSON.stringify({on:this.on})+'\n');}catch{}
     this.tell(this.on?'Killcam an.':'Killcam aus. Wieder an: Tab, dann X.');
   }
@@ -576,7 +601,7 @@ class Killcam {
     if(!msg.down||!ui.menu||key!=='R'&&key!=='X'||down.has(key)||!this.local()||this.match.paused)return false;
     down.add(key);
     this.match._closeMenu();
-    if(key==='X')this.toggle();else this.browse=true;
+    if(key==='X')this.toggle();else {this.browse=true;this.prepare();}
     return true;
   }
   list() {
@@ -585,7 +610,13 @@ class Killcam {
   // Every request while a replay runs, or null.
   frame(request,played) {
     this.muted=request.killcam===false;this.calm=request.calmCamera===true;
+    // Unreal can still show the last replay frame with one reply in flight.
+    // Only its explicit request may save that frame. Normal S is movement.
+    const shown=this.play||this.justEnded;
+    this.justEnded=null;
+    if(request.saveShownClip===true&&this.local(played)&&shown&&!shown.saved)this.store(shown);
     if(this.gallery&&this.local(played))this.open();
+    if(this.local(played))this.prepare();
     if(!this.play||!this.local(played))return null;
     const {match:m}=this;
     let leave=false,step=0;
@@ -618,11 +649,12 @@ class Killcam {
   }
   // The finished packet of a live frame. Records it, and keeps it back when a replay comes first.
   take(packet,events,played) {
-    if(!this.local(played)){this.tape=this.scene.killTape=null;return packet;}
+    if(!this.local(played)||!this.wanted&&!this.browse){this.releaseTape();return packet;}
     const {sim}=this.match,over=events.some(e=>e.e==='turn'||e.e==='over');
     this.tape??=this.scene.killTape=new Tape(this.scene);
     // Until the shot only the last second counts. The turn that has just ended still belongs to its shot.
     this.tape.note(packet,{time:sim.time,cats:sim.cats,objs:sim.objs,fx:packet.fx,rolling:!this.judge.turn.shot&&!this.verdict});
+    if(this.scene.resumeKillcam){this.tape.resume(this.scene.resumeKillcam);this.scene.resumeKillcam=null;}
     const v=this.verdict,held=this.before;
     this.verdict=null;
     this.before={turn:packet.turn,active:packet.active,time:packet.time,wind:packet.wind};
@@ -643,7 +675,8 @@ class Killcam {
         this.gallery={packet,held:this.before};
       }
     }
-    if(over||!this.surveyed){this.tape.survey();this.tape.prune();this.surveyed=true;}
+    if(!this.wanted&&!this.gallery)this.releaseTape();
+    else if(over||!this.surveyed){this.tape.survey();this.tape.prune();this.surveyed=true;}
     return out;
   }
   clip(v) {
@@ -713,20 +746,29 @@ class Killcam {
     const fitting=request?.fitting&&out.paused?this.host.fit(request.fitting):null;
     if(fitting)out.fitting=fitting;
     player.close();
+    if(!saved&&this.wanted&&!this.play.clip.stored){
+      const {clip,held}=this.play;
+      this.justEnded={clip,held,packet};
+    }
     this.play=null;this.line='';
+    if(!this.wanted)this.releaseTape();
     return out;
   }
-  store() {
-    const {clip,packet,held}=this.play;
+  store({clip,packet,held}=this.play) {
     if(clip.stored)return this.saving;
-    clip.stored=true;this.say('Killcam wird gespeichert …',1e9);
+    clip.stored=true;
+    if(this.play?.clip===clip)this.say('Killcam wird gespeichert …',1e9);
+    else this.tell('Killcam wird gespeichert …');
     const {words,weapon,score}=clip.verdict;
     const answer=text=>{if(this.play?.clip===clip)this.say(text,1e9);else this.tell(text);};
     let job;
     try{job=save(clip,this.dir,this.cache,{made:new Date().toISOString(),level:packet.level,wind:held.wind,words,weapon,score,...(packet.hour?{hour:packet.hour}:{})});}
     catch(e){job=Promise.reject(e);}
-    return this.saving=job.then(r=>{answer('Killcam gespeichert! Ansehen: Tab, dann R.');return r;},
-      e=>{clip.stored=false;answer('Killcam konnte nicht gespeichert werden.');process.stderr.write('Killcam not saved: '+e.code+'\n');return null;});
+    const writing=job.then(r=>{answer('Killcam gespeichert! Ansehen: Tab, dann R.');return r;},
+      e=>{clip.stored=false;answer('Killcam konnte nicht gespeichert werden.');process.stderr.write('Killcam not saved: '+e.code+'\n');return null;})
+      .finally(()=>this.pendingSaves.delete(writing));
+    this.pendingSaves.add(writing);
+    return this.saving=writing;
   }
 }
 

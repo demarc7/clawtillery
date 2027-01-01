@@ -2,6 +2,16 @@ Clawtillery for Windows · Notes on This Test Version
 
 New in This Version
 
+Press P on the home screen to start or continue the campaign. G opens the
+practice range. Press F5 to retry a shot with the same wind and terrain.
+J starts the weekly shot. H starts the Courtyard Cup on one PC. The first
+team to win two matches takes the cup.
+
+The first mission shows how much power to use. In the second, deal damage
+with the Yarn Rocket. In the arsenal, a click now confirms the highlighted
+weapon immediately after scrolling. With the calm camera on, the view
+stays with your cat during supply drops. Check the map to find the crate.
+
 The Hiss Jet now gives you 15 seconds of thrust, up from 9. Glide to save
 fuel. Use the mouse wheel to pull the camera farther back.
 

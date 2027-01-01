@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "ClawProfile.h"
 #include "ClawStory.h"
+#include "ClawCup.h"
 #include "InputCoreTypes.h"
 #include "ClawHUD.generated.h"
 
@@ -111,7 +112,7 @@ struct FClawSetup
 
 	int32 Value[Start] = {0, 0, 0, 4, 4, 0, 2, -1, 1};
 	int32 Row = Map;
-	bool bFresh = false, bTideHelp = false;
+	bool bFresh = false, bTideHelp = false, bHome = false;
 	EClawTide Tide = EClawTide::Map;
 	int32 RulesBefore = 0; // where ToggleQuick() returns to, Standard unless something else was chosen
 
@@ -205,6 +206,7 @@ public:
 	bool bSetup = false;
 	bool bMusicAvailable = false, bMusicOn = true;
 	FClawSetup Setup;
+	FClawCup Cup;
 	bool bStory = false;
 	int32 StoryPick = 0, ResumePage = 0;
     uint32 StoryMedals = 0;
@@ -321,8 +323,10 @@ private:
 	void ReadTide(const TSharedPtr<FJsonObject>& Turn);
 	void DrawRetreat();
 	void DrawWinner();
+	void DrawRange();
 	void DrawGuide();
 	void DrawSetup();
+	void DrawHome(float X, float Y);
 	void DrawStory();
 	void DrawMission();
 	void DrawGoal();
@@ -428,6 +432,7 @@ private:
 
 	int32 MissionNo = 0; // 1 to 32, 0 in a free match
 	FString MissionStatus, MissionTip;
+	float MissionPower = 0.f; // release mark for the untouched first shot only
 	FString MissionLost; // why a race is lost, empty in every other case
 	FString MissionWhy; // why the rivals win any other mission although the player still has cats
 	float MissionShare = -1.f;

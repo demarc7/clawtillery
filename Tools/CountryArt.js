@@ -438,8 +438,25 @@ CT.installCountry=function(view){
       if(rim)for(let i=0;i<n;i++){const a=2*PI*(i+.5)/n;piece(x+(r-8)*cos(a),Y-8,z+(r-8)*sin(a),m=>m.box(x+(r+2)*cos(a),Y+1,z+(r+2)*sin(a),7,5,2*PI*(r+3)/n+.6,'66635a',[0,-a,0]));}
     },
     hedge({x,X,z,Z,y,Y}){
-      const n=Math.round((X-x)/(fine?16:30)),w=(X-x)/n;
-      for(let i=0;i<n;i++){const u=x+w*(i+.5);piece(u,(y+Y)/2+4,(z+Z)/2,m=>{for(const s of [-1,1])for(const h of [.2,.52,.84])m.ball(u+(hash(i+h*9)-.5)*6,y+(Y-y)*h,(z+Z)/2+s*(Z-z)*.4,w*.66,(Y-y)*.22,6,['3f6b31','4c7a35','5a8740'][Math.floor(hash(i*3+h*7+s)*3)],6,4);m.ball(u,Y-1,(z+Z)/2,w*.66,5,(Z-z)*.5,'699a41',6,4);});}
+        const n=Math.max(1,Math.round((X-x)/(fine?16:30))),w=(X-x)/n;
+        for(let i=0;i<n;i++){
+          const u=x+w*(i+.5),v=(z+Z)/2,t=hash(i+z),rim=i===0||i===n-1;
+          piece(u,(y+Y)/2+4,v,m=>{
+            for(const s of [-1,1])for(const h of [.2,.52,.84]){
+              const seed=i*3+h*7+s+z,light=hash(seed)*.55+h*.45;
+              m.ball(u+(hash(i+h*9)-.5)*6,y+(Y-y)*h,v+s*(Z-z)*.4,w*.66,(Y-y)*.22,5+2*t,
+                ['325934','416c37','588039','739444'][Math.floor(light*4)],6,4);
+              if(fine){
+                const edge=v+s*((Z-z)*.4+5),mid=y+(Y-y)*h;
+                for(let j=0;j<3;j++){
+                  const p=u+(hash(seed+j*6)-.5)*w,q=mid+5*hash(seed+j);
+                  both(m,[p-2,q,edge],[p,q-2,edge+s],[p+4,q+2,edge+3*s],[p+2,q+4,edge+s],h>.6?'a1b851':'628c43');
+                }
+              }
+            }
+            m.ball(u,Y-(rim?3:1),v,w*.66,4+3*t,(Z-z)*.53,t>.5?'699a41':'79a24b',fine?9:6,4);
+          });
+        }
     },
     // Notice board between two green banners.
     board({x,z,y,w,h}){
@@ -527,9 +544,32 @@ CT.installCountry=function(view){
       const at=(u,h,v)=>along?[x+u,y+h,z+v]:[x+v,y+h,z+u],box=(m,u,h,v,w,H,d,c)=>{const p=at(u,h,v);m.box(...p,along?w:d,H,along?d:w,c);};
       const paint=tone===2?'eef0ee':tone===3?'b8392b':'3c454c';
       for(const s of [-1,1]){
-        for(const u of [-29,29])piece(...at(u,16,s*17),m=>{const p=at(u,11,s*21);m.pot(p[0],p[1],p[2],11,11,5,'1f2327',12,along?[s*PI/2,0,0]:[0,0,-s*PI/2]);const q=at(u,11,s*25);m.pot(q[0],q[1],q[2],6,6,2,'c5cbce',8,along?[s*PI/2,0,0]:[0,0,-s*PI/2]);});
+        for(const u of [-29,29])piece(...at(u,16,s*17),m=>{
+          const axle=along?[s*PI/2,0,0]:[0,0,-s*PI/2];
+          m.pot(...at(u,11,s*21),11,11,5,'1f2327',fine?18:12,axle);
+          m.pot(...at(u,11,s*25),6,6,2,'c5cbce',fine?14:8,axle);
+          if(!fine)return;
+          // A dark wheel well, rolled lip and recessed five spoke hub.
+          const arc=r=>Array.from({length:11},(_,i)=>at(u+r*cos(i*PI/10),11+r*sin(i*PI/10),s*24));
+          m.wire(arc(11.9),1.25,'151e25');
+          m.wire(arc(13.5),.72,tone===2?'fbf4df':tone===3?'ea745a':'6e8187');
+          m.pot(...at(u,11,s*27),4.6,4.6,.6,'333f4d',12,axle);
+          for(let k=0;k<5;k++)beam(m,at(u,11,s*27.8),at(u+4.7*cos(k*PI*.4),11+4.7*sin(k*PI*.4),s*27.8),.76,'ccd5d6');
+        });
         piece(...at(0,20,s*17),m=>{box(m,0,22,s*22.6,98,13,1.6,paint);box(m,0,14,s*22.9,60,3,1.4,'20262b');});
-        piece(...at(-4,36,s*13),m=>{for(const u of [-17,11])box(m,u,39,s*18.6,23,13,1.4,'33505e');});
+        piece(...at(-4,36,s*13),m=>{
+          for(const u of [-17,11]){
+            box(m,u,39,s*18.6,23,13,1.4,'33505e');
+            if(fine){
+              const pane=(a,b)=>at(u+a,39+b,s*19.4);
+              both(m,pane(-11,1),pane(11,-1),pane(11,6),pane(-11,6),'598497');
+              both(m,pane(-8,-5),pane(-4,-5),pane(6,5),pane(2,5),'92b7c2');
+              box(m,u-7,29,s*22.9,6,1.4,1.8,'c5cbce');
+            }
+          }
+          box(m,-4,32,s*20,55,1.6,2,'1e2c34');
+          if(fine)box(m,21,34,s*22,6,4,6,paint);
+        });
         piece(...at(s*42,20,0),m=>{for(const k of [-1,1])box(m,s*48.6,24,k*15,2,6,9,s>0?'fff3c4':red);box(m,s*48.6,15,0,2,6,34,'20262b');});
         piece(...at(s*20,36,0),m=>box(m,-4+s*28.6,39,0,1.6,13,29,'33505e'));
       }
@@ -757,4 +797,19 @@ function strew(view,notes,{piece,hold,solid,hash,normals}){
     if(kind==='garage')patch(d.x+8,d.y,d.z+34,8,i,true);
   });
   hold();
+  // The two ramps down to the fuel tanks. Trace short painted chevrons
+  // against the actual floor. Each arm vanishes with its own terrain tile.
+  if(level.id==='tankstelle')for(const side of [-1,1])for(const offset of [2,22,42]){
+    const x=800+side*(610-offset),z=1130-.45*offset;
+    for(const arm of [-1,1]){
+      const points=[];
+      for(let j=0;j<=4;j++){
+        const run=offset+7-2*j,u=x-side*(run-offset)-1.4*arm*j,v=z-.45*(run-offset)+3.1*arm*j;
+        const h=floor(u,161-run*.465,v);
+        if(h==null)break;
+        points.push([u,h+.75,v]);
+      }
+      if(points.length===5)piece(points[2][0],points[2][1]-5,points[2][2],m=>m.wire(points,1.3,offset===22?'303741':'f5c843'));
+    }
+  }
 }

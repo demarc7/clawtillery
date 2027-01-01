@@ -1067,7 +1067,7 @@ test('a click equips the hovered weapon and the held button never fires it',t=>{
  f=play([down('Q'),{dx:0,dy:520},down(SHELF_LMB)],7);
  assert.ok(f.turn.charging);
 });
-test('arrows and the wheel take over from the pointer and a click then only closes',t=>{
+test('arrows and wheel hide the pointer, a click still confirms the highlighted weapon',t=>{
  const {h,play,now,tap,spin}=shelfHost(t);
  tap('Tab');
  h.input({dx:50,dy:44});assert.equal(now(),'catnipCluster');
@@ -1075,8 +1075,12 @@ test('arrows and the wheel take over from the pointer and a click then only clos
  h.input({dx:0,dy:44});
  assert.equal(now(),'roboVac');assert.deepEqual(play().menuPoint,[2.5,2.5]);
  assert.equal(spin(-1),'hound');shelfUnpointed(h);
+ const locked=play([down(SHELF_LMB),up(SHELF_LMB)],1);
+ assert.ok(locked.menu);assert.equal(locked.turn.weapon,'yarnRocket');
+ tap('Up');tap('Up');assert.equal(now(),'sniper');
+ assert.equal(spin(1),'alleySMG');shelfUnpointed(h);
  const f=play([down(SHELF_LMB),up(SHELF_LMB)],1);
- assert.ok(!f.menu);assert.equal(f.turn.weapon,'yarnRocket');assert.ok(!f.turn.charging&&!f.turn.shots);
+ assert.ok(!f.menu);assert.equal(f.turn.weapon,'alleySMG');assert.ok(!f.turn.charging&&!f.turn.shots);
 });
 test('a click on a locked weapon is refused once per press and keeps the menu open',t=>{
  const {h,play,tap}=shelfHost(t),{sim}=h.match;

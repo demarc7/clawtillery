@@ -1629,8 +1629,8 @@ bool AClawHUD::DrawTeamEditor()
     // The heading takes the network warning. Its toast would cover the first rows and the portrait.
     bShieldInSetup=bShieldWarning;
     if (bShieldWarning) Label(CT_UI("Shields Up nicht best\u00E4tigt. Wenn kein Raum mehr offen ist, bitte Tailscale pr\u00FCfen.","Shields Up not confirmed. If no room is open anymore, please check Tailscale."),X+110.f,Base+79.f,26.f,Alarm,0.f,W-110.f);
-    else Label(Ed.bOptions?CT_UI("Ton, Kamera und Grafik gelten nur auf diesem PC. Gespeichert wird zusammen mit den Teams.","Sound, camera and graphics apply to this PC only. They are saved together with the teams.")
-        :CT_UI("Online spielst du mit Team 1. \u00C4nderungen gelten ab dem n\u00E4chsten Match.","Online you play as Team 1. Changes apply from the next match."),X+110.f,Base+79.f,26.f,Muted,0.f,W-110.f);
+    else Label(Ed.bOptions?CT_UI("Lokale Einstellungen werden mit den Teams gespeichert. Menüsprache und Maustempo findest du im Hauptmenü unter O.","Local settings are saved with your teams. For menu language and mouse speed, press O in the main menu.")
+        :CT_UI("Online spielst du mit Team 1. Änderungen gelten ab dem nächsten Match. Menüsprache und Maustempo im Hauptmenü unter O.","Team 1 plays online. Changes apply next match. For menu language and mouse speed, press O in the main menu."),X+110.f,Base+79.f,26.f,Muted,0.f,W-110.f);
     if (!Ed.bTyping)
     {
         const float BackX=X+W-212.f;
@@ -1642,7 +1642,7 @@ bool AClawHUD::DrawTeamEditor()
         if (Ed.bDirty)
         {
             Badge(EClawIcon::Save,BackX-54.f,Base+59.f,48.f);
-            Label(CT_UI("Noch nicht gespeichert","Not saved yet"),BackX-88.f,Base+42.f,28.f,Gold,1.f,420.f);
+            Label(CT_UI("Noch nicht gespeichert","Not saved yet"),BackX-88.f,Base+42.f,28.f,Gold,1.f,360.f);
         }
     }
 
@@ -2196,10 +2196,10 @@ bool AClawHUD::DrawTeamEditor()
         for (int32 i=0;i<2;++i)
         {
             const bool bOn=(i==1)==Ed.bOptions;
-            const float PageX=PageL+(i==0?56.f:194.f), PageW=i==0?130.f:250.f;
+            const float PageX=PageL+(i==0?56.f:274.f), PageW=i==0?210.f:250.f;
             Fill(bOn?DeepTeal:Plate,PageX,PageT,PageW,52.f);
             Fill(bOn?Gold:Muted,PageX,PageT+48.f,PageW,4.f);
-            Label(i==0?TEXT("Teams"):CT_UI("Ton, Kamera, Grafik","Sound & Graphics"),PageX+PageW*.5f,PageT+9.f,28.f,bOn?Cream:Muted,.5f,PageW-20.f);
+            Label(i==0?CT_UI("Teams & Stimmen","Teams & Voices"):CT_UI("Ton, Kamera, Grafik","Sound & Graphics"),PageX+PageW*.5f,PageT+9.f,28.f,bOn?Cream:Muted,.5f,PageW-20.f);
             if (!bOn) Button(EKeys::F1,PageX,PageT,PageW,52.f);
         }
     }

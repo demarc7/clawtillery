@@ -13,7 +13,7 @@ const MISSIONS = new Map([
   ["Der Dosenraub", ["The Can Heist",
     "The Bandits are hoarding sardine cans on the kitchen counter. Shove them into the spilled milk before the humans come home and blame us, as usual."]],
   ["Drachenjagd", ["Kite Chase",
-    "Optional: A fish-shaped kite is stuck in the big tree in the middle. Get there first and bring it back to the porch. Nobody needs it. That's not the point."]],
+    "Optional: A fish-shaped kite is stuck in the big tree in the middle. Climb up to it before time runs out. Nobody needs it. That's not the point."]],
   ["Ersitzungsrecht", ["Squatters' Rights",
     "It has always been so: whoever sits in the middle of the lawn owns the garden. Put your paws there and keep them there. The tradition is silly, but it's ours."]],
   ["Polsterschlacht", ["Pillow Fight",
@@ -97,10 +97,13 @@ const AIM = [
   [/^In (\d+) Sekunden über alle Wegpunkte zum Baum$/, n => `Reach the tree via all waypoints in ${many(n, 'second')}`],
   [/^Einen eigenen Zug in der Mitte beenden$/, () => 'End one of your turns in the center'],
   [/^(\d+) eigene Züge in der Mitte beenden$/, n => `End ${n} of your turns in the center`],
+  [/^Mit der Wollrakete (\d+) Schaden in (\d+) Zügen$/, (n, turns) => `Deal ${n} damage with Yarn Rockets in ${many(turns, 'turn')}`],
   [/^In (\d+) Zügen mindestens (\d+) Schaden anrichten$/, (turns, n) => `Deal at least ${n} damage in ${many(turns, 'turn')}`]
 ];
 
 const FACTS = [
+  [/^Eine Katze gegen die Uhr · (\d+) Sekunden$/, n => `One cat against the clock · ${many(n, 'second')}`],
+  [/^(\d+) Katzen gegen (.+) · (leicht|mittel|schwer)$/, (n, boss, skill) => `${many(n, 'cat')} vs. ${boss} · ${SKILL[skill]}`],
   [/^Katzen pro Team: (\d+) · Gegner: (leicht|mittel|schwer)$/, (n, skill) => `Cats per team: ${n} · Rivals: ${SKILL[skill]}`]
 ];
 
@@ -113,6 +116,8 @@ const STATUS = [
   [/^Etappe (\d+) von (\d+)$/, (n, of) => `Leg ${n} of ${of}`],
   [/^(\d+) von (\d+) (?:Zug|Zügen) gehalten$/, (n, of) => `${n} of ${many(of, 'turn')} held`],
   [/^(\d+) von (\d+) Schaden$/, (n, of) => `${n} of ${of} damage`],
+  [/^Wollrakete (\d+)\/(\d+)$/, (n, of) => `Yarn Rocket ${n}/${of}`],
+  [/^Zug (\d+) von (\d+)$/, (n, of) => `Turn ${n} of ${of}`],
   [/^Züge (\d+) von (\d+)$/, (n, of) => `Turns ${n} of ${of}`],
   [/^Ziel ist oben!$/, () => 'Goal is above you!'],
   [/^Ziel hinter dir$/, () => 'Goal behind you'],
@@ -136,6 +141,14 @@ const WHY = [
 
 // The coach of mission 1, see coach() in Host.cjs.
 const HINTS = new Map([
+  ['Ziel passt. Linke Maustaste halten, bei 56 % loslassen.', 'Aim is set. Hold the left mouse button and release at 56%.'],
+  ['Bei der weißen Marke loslassen (56 %).', 'Release at the white mark (56%).'],
+  ['Zu kurz. Halte die linke Maustaste länger.', 'Too short. Hold the left mouse button longer.'],
+  ['Q + Umschalt zum Feinzielen. R höher, F tiefer.', 'Q + Shift for fine aim. R aims higher, F lower.'],
+  ['Ein Linksklick pro Schuss. Du hast zwei Schüsse.', 'Left-click once per shot. You have two shots.'],
+  ['Noch ein Schuss. Erneut links klicken.', 'One shot left. Left-click again.'],
+  ['Zünder mit 1–5 wählen. H ändert den Abprall.', 'Set the fuse with 1–5. H changes the bounce.'],
+  ['Zu weit. Lass die linke Maustaste früher los.', 'Too far. Release the left mouse button sooner.'],
   ["Zeit abgelaufen!","Time's up!"],
   ["Nur eine Utility pro Zug.","Only one utility per turn."],
   ["Nur eine Minzwolke pro Zug.","Only one mint cloud per turn."],

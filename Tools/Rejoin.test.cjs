@@ -172,11 +172,13 @@ test('guest: a lost host shows the time left and then a clear end',LIMIT,async t
   await until('seat',()=>guest.state==='lobby');
   fake.drop();
   await until('lost line',()=>/unterbrochen/.test(guest.status().message));
-  assert.match(guest.status().message,/Noch 45 s\.$/);
+  assert.match(guest.status().message,/Nach 15 s kann ein anderer Gast deinen Platz übernehmen\. Verbindungsversuche noch 45 s\.$/);
   await pass(10);
-  assert.match(guest.status().message,/Noch 35 s\.$/);
+  assert.match(guest.status().message,/Verbindungsversuche noch 35 s\.$/);
+  await pass(6);
+  assert.match(guest.status().message,/Verbindungsversuche noch 29 s\.$/);
   discreet(guest,KEY);
-  await pass(36);
+  await pass(30);
   assert.equal(guest.state,'error');
   assert.match(guest.status().message,/abgebrochen/);
 });

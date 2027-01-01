@@ -264,6 +264,56 @@ test('a phrase keeps its leading side and the measured mouth passes through unto
   assert.equal(say(OPEN,1,45),first,'and back again');
 });
 
+test('recorded impacts fold the nearer ear first, squeeze the eyes and flick the tail in sequence',t=>{
+  const {host,view}=start(t),c=host.match.sim.cats[3],rig=view.cats.get(c.id),n=rig.nodes;
+  const layer=new Acting(),draw=(events,steps,active)=>layer.draw(view,events,steps,pose,active);
+  const pose=()=>({ears:[n.earL.rot[1],n.earR.rot[1]],eyes:[n.xEyeL.scale[1],n.xEyeR.scale[1]],
+    tail:[n.tail.rot[2],n.tail.scale[1],n.tail4?.rot[2]],whiskers:n.whiskers.scale[1]});
+  const [x,y,z]=col(core(n.earL),3);
+  n.xEyeL.visible=n.xEyeR.visible=true;
+  const base=pose(),events=[{e:'dmg',catId:c.id,amount:50},{e:'boom',x,y,z}];
+  const first=draw(events,3,true),still=draw([],0,false);
+  assert.ok(first.ears[0]-still.ears[0]>.2&&Math.abs(first.ears[1]-still.ears[1])<.1);
+  assert.ok(first.eyes[0]<first.eyes[1]&&first.eyes[1]<still.eyes[1]);
+  assert.ok(first.tail[0]<still.tail[0]&&first.tail[1]>still.tail[1]);
+  assert.equal(first.tail[2],still.tail[2]);
+  assert.ok(first.whiskers>still.whiskers);
+  assert.deepEqual(draw([],0,true),first,'a pause holds the gesture');
+  assert.deepEqual(pose(),base,'the original pose is restored after collection');
+  const peak=draw([],5,true);
+  if(n.tail4)assert.ok(peak.tail[2]<still.tail[2]);
+  assert.deepEqual(new Acting().draw(view,events,8,pose,true),peak,'same gesture at lower frame rates');
+  assert.deepEqual(draw([],22,true),draw([],0,false),'the flourish ends within half a second');
+});
+
+test('the replay records the real rocket impact pose and quiet settings omit the extra motion',t=>{
+  const {host,view,step}=start(t,{story:1,voice:'off'}),key='LeftMouseButton';
+  for(let i=0;i<60&&host.match.sim.turn.phase!=='aim';i++)step(8);
+  step(6,{inputs:[{key,down:true}]});
+  for(let i=0;i<6;i++)step(8);
+  step(1,{inputs:[{key,down:false}]});
+  for(let i=0;i<240&&!host.events.some(e=>e.e==='dmg');i++)step(1);
+  const hit=host.events.find(e=>e.e==='dmg'&&e.amount>=40);
+  assert.ok(hit,'opening rocket hit');
+  step(4);
+  const {scene}=host,rig=view.cats.get(hit.catId),n=rig.nodes;
+  const parts=[n.earL,n.xEyeL,n.tail],snapshot=()=>parts.map(node=>sent(host,node));
+  const normal=snapshot();
+  for(const node of parts){
+    const id=scene.instances.get(node);
+    assert.ok(scene.killTape.now.get(id)?.equals(scene.last.get(id)),node.name+' on tape');
+  }
+  const quiet=settings=>{
+    step(0,settings);
+    return snapshot();
+  };
+  const calm=quiet({calmCamera:true});
+  for(let i=0;i<parts.length;i++)assert.ok(gap(normal[i],calm[i])>.01,parts[i].name+' returns to ordinary hit pose');
+  assert.deepEqual(quiet({noShake:true}),calm);
+  assert.deepEqual(quiet({}),normal);
+  assert.deepEqual(quiet({killcam:false}),calm);
+});
+
 test('a real hit makes the cat wince, fades and does not depend on the frame rate',t=>{
   const {host,step,view}=start(t,{bots:4,botLevel:2});
   let cat;

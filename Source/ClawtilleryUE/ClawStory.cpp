@@ -133,11 +133,13 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 			Page.Chapter = Entry->GetStringField(TEXT("chapter"));
 			Page.Aim = Entry->GetStringField(TEXT("aim"));
 			Page.Facts = Entry->GetStringField(TEXT("facts"));
+			Entry->TryGetBoolField(TEXT("boss"), Page.bBoss);
 		}
 		Next->RemoveField(TEXT("book"));
 	}
 
 	MissionNo = 0;
+	MissionPower = 0.f;
 	MissionShare = -1.f;
 	MissionLost.Reset();
 	MissionWhy.Reset();
@@ -148,6 +150,11 @@ void AClawHUD::TakeStory(const TSharedPtr<FJsonObject>& Next)
 	MissionStatus = (*Active)->GetStringField(TEXT("status"));
 	MissionTip.Reset();
 	(*Active)->TryGetStringField(TEXT("hint"), MissionTip);
+	double PowerMark = 0.;
+	if (MissionNo == 1 && (*Active)->TryGetNumberField(TEXT("powerMark"), PowerMark) && PowerMark > 0. && PowerMark < 1.)
+	{
+		MissionPower = static_cast<float>(PowerMark);
+	}
 	(*Active)->TryGetStringField(TEXT("lost"), MissionLost);
 	(*Active)->TryGetStringField(TEXT("why"), MissionWhy);
 	double Done = 0.0;
@@ -251,8 +258,9 @@ void AClawHUD::DrawStory()
 	{
 		Fill(Srgb(4, 6, 16, FMath::Min(.88f, .034f * (i + 1))), MainX, ArtEnd - 176.f + 4.f * i, MainW, 4.f);
 	}
-	Badge(EClawIcon::Flag, MainX + 62.f, ArtEnd - 60.f, 82.f);
-	Label(Page.Chapter, MainX + 118.f, ArtEnd - 106.f, 28.f, Gold, 0.f, MainW - 146.f);
+	Badge(Page.bBoss ? EClawIcon::Trophy : EClawIcon::Flag, MainX + 62.f, ArtEnd - 60.f, 82.f);
+	Label(Page.bBoss ? Page.Chapter + CT_UI("   ·   Bosskampf", "   ·   Boss fight") : Page.Chapter,
+		MainX + 118.f, ArtEnd - 106.f, 28.f, Gold, 0.f, MainW - 146.f);
 	Label(Page.Title, MainX + 118.f, ArtEnd - 76.f, 58.f, Cream, 0.f, MainW - 146.f);
 
 	const float CellW = (MainW - 10.f * (Each - 1)) / Each;
@@ -262,8 +270,10 @@ void AClawHUD::DrawStory()
 		const bool bOn = Index == StoryPick;
 		const float CellX = MainX + (CellW + 10.f) * i, CellMid = CellX + CellW * .5f;
 		Box(bOn, CellX, StripY, CellW, StripH);
-		if (bOn) { Paw(CellMid - 28.f, StripY + StripH * .5f, 16.f, Gold); }
-		Label(FString::FromInt(Index + 1), bOn ? CellMid + 18.f : CellMid, StripY + 11.f, 34.f, bOn ? Cream : Muted, .5f);
+		const bool bBoss = Book[Index].bBoss;
+		if (bBoss) { Badge(EClawIcon::Trophy, CellMid - 28.f, StripY + StripH * .5f, 38.f); }
+		else if (bOn) { Paw(CellMid - 28.f, StripY + StripH * .5f, 16.f, Gold); }
+		Label(FString::FromInt(Index + 1), bOn || bBoss ? CellMid + 18.f : CellMid, StripY + 11.f, 34.f, bOn ? Cream : bBoss ? Gold : Muted, .5f);
 		        if (StoryMedals & (1u<<Index)) Badge(EClawIcon::Medal, CellX + CellW - 13.f, StripY + 10.f, 28.f);
         Hot(EClawTap::StoryPage, CellX, StripY, CellW, StripH, Index);
 	}

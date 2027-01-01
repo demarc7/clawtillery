@@ -203,6 +203,8 @@ class Online {
     let late=this.room.rounds>this.rounds;
     if(late&&(!this.ticks.length||this.bridge?.match.sim.turn.phase==='over')){this.again();late=false;}
     const {room,bridge}=this,net={...room.status(),mine:false};
+    // Local spectator wheel events are deliberately absent from rawInputs(), even across a handover.
+    if(bridge&&net.state==='play'&&Array.isArray(req.inputs))this.zoom(req.inputs,'watchWheel');
     // The result stays on screen, even after the others have left.
     if(bridge?.match.sim.turn.phase==='over')
       return {...this.result(req),net:{...net,...this.behind(),state:'play',code:'',message:'',ready:false,delivering:!!room.delivering,sending:!!room.sending}};
@@ -247,10 +249,13 @@ class Online {
     return this.bridge.frame({...req,init:null,inputs:[]},{count:stepCount(req.steps),events:[]});
   }
   // The orbit distance belongs to each screen, also while somebody else plays.
-  zoom(inputs) {
+  zoom(inputs,field='wheel') {
     const {match:{ui},scene}=this.bridge;
     if(ui.menu||ui.targetMode||ui.aimMode)return;
-    for(const msg of inputs)if(msg.wheel)scene.view.zoomBy(msg.wheel>0?.89:1.12);
+    for(const msg of inputs) {
+      const step=msg?.[field];
+      if(Number.isFinite(step)&&step)scene.view.zoomBy(step>0?.89:1.12);
+    }
   }
 
   // ------------------------------------------------------------ host

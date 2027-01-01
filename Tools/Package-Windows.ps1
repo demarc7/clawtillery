@@ -5,7 +5,8 @@ param(
     [switch]$CheckOnly,
     [switch]$ImportSurfaces,
     [ValidateRange(-1,15)][int]$ProbeAdapter=-1,
-    [switch]$StageOnly
+    [switch]$StageOnly,
+    [ValidateRange(1,8)][int]$TestWorkers=1
 )
 $ErrorActionPreference = 'Stop'
 # Explicit DXGI index for this packaging session only. Never persist an adapter in the game or profile.
@@ -160,11 +161,19 @@ if (!$CheckOnly) {
     }
     # The cast double replaces the file reader. Never load it into the general test process.
     Invoke-ClawStep $Node @('--no-addons','--test','Tools\Dialogue66.test.cjs','Tools\SoftStart.test.cjs','Tools\League.test.cjs','Tools\Wurfecke82.test.cjs')
-    Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
+    if ($TestWorkers -gt 1) {
+        $previousWorkers=$env:CLAW_ROUTE_WORKERS
+        try {
+            $env:CLAW_ROUTE_WORKERS="$TestWorkers"
+            Invoke-ClawStep $Node (@('--no-addons','--test',"--test-concurrency=$TestWorkers") + $Tests)
+        } finally { $env:CLAW_ROUTE_WORKERS=$previousWorkers }
+    } else {
+        Invoke-ClawStep $Node (@('--no-addons','--test','--test-isolation=none') + $Tests)
+    }
     # Run suites which use stand-ins, virtual clocks, or private network fixtures in fresh processes.
     # Recorded camera scenes pin the old spawn order. Keep that test double in its own Node process.
     $ExtraTests = @(
-        'Region','Hirnsdorf','Boards','Courtyards','Shutters','FairStart','CameraFinal','CameraSwing','SillJump','AimReturn','CalmCut','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
+        'OpeningTips','LaunchCamera','Region','Hirnsdorf','Boards','Courtyards','Shutters','FairStart','CameraFinal','CameraSwing','SillJump','AimReturn','CalmCut','NameField80','Posen90','Hundlauf82','Leuchtschrift89','Rasen95'
         'TavernSetup70','TavernOnline70','TurnWait70','TavernBot70','CrateReach70','FrameNight','ContinuityNight','PointerNight','SpeechNight','SceneryNight','Districts71','LowSet72','Ready72','ScreenImpact72','Einblendung77','Release72','Cast77','Schutz77','Raum77','Bon77','Rand77','Glas77','Wasser77','Bildlauf77','Podest77','Wechsel77','ParticlesNight'
         'TavernRead70','FlightView80','HintRows','SupplyNight','EndNight','BadFlut82','HotPaths74','Dekoplatz94','Mouse74','Nah75','Gain75'
         'DropLane70','Minzstreuung82','Props','Topf88','Fenster96','Regen93'
@@ -173,9 +182,9 @@ if (!$CheckOnly) {
         'Blitz86','Buddel85','Knall84','Kneipe83','Wand87','Kanten88'
         'CampaignCheckNight','Mausblick94','RosterCheckNight','ActingCheckNight','RoomCheckNight','TacticsCheckNight','TrajectoryCheckNight'
         'Flame78','Tempo78','Aspect80','Fallschirm79','JetStart79','Hound79','MintTide81','VacHop','GuidanceNight','BotBudgetNight','ResumeNight','FootingNight','Hinweise80','Menuetext82','Finale82','Bodentexturen','Krater88','Fell92','Straeuben95'
-        'NextCatFlight','Killcam','Drama','Mehrfachschaden','Rueckstoss97','Welle','UiStory','UiArmory','UiEvents','UiLanguage'
+        'NextCatFlight','Killcam','Drama','Mehrfachschaden','Rueckstoss97','Welle','UiStory','UiArmory','UiEvents','UiLanguage','Range','Cup','Feierabend'
     ) | ForEach-Object { Join-Path $PSScriptRoot ("$_.test.cjs") }
-    Invoke-ClawStep $Node (@('--no-addons','--test','--test-concurrency=3') + $ExtraTests)
+    Invoke-ClawStep $Node (@('--no-addons','--test',("--test-concurrency="+[Math]::Max(3,$TestWorkers))) + $ExtraTests)
 }
 if ($TestsOnly) { return }
 foreach ($name in $Surfaces) {
@@ -250,6 +259,7 @@ New-Item $Loose -ItemType Directory -Force | Out-Null
 # Package code from an explicit list. Never ship local test adapters or backup files.
 $CodePrefix = 'Clawtillery/ClawtilleryUE/runtime/'
 $CodeFiles = @(
+    'Range.cjs',
     'Host.cjs','Drama.cjs','Killcam.cjs','CrateShow.cjs','UiStory.cjs','UiArmory.cjs','UiEvents.cjs','Cast.cjs','Hafen77.json','Report77.cjs','VoiceRoles.cjs','VoiceBanks.json','VoiceText.json','Match.cjs','Scene.cjs','Visuals.cjs','Flora.cjs','Flora.json','Trinkets.cjs','Facades.cjs','Showpieces.cjs','Props.cjs','Acting.cjs','Room.cjs','Online.cjs','Release.cjs','CheckUpdate.cjs','Fitting.cjs','ClawGuard.exe',
     'node\LICENSE',
     'node\node.exe',

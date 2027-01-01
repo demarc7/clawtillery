@@ -213,6 +213,8 @@ test('room messages keep names, codes and numbers',()=>{
   assert.deepEqual(net('Warte auf die Zusage von Zeche, Otto …',rest),
     {...rest,message:'Warte auf die Zusage von Zeche, Otto …',messageText:'Waiting for Zeche, Otto to accept …'});
   assert.equal(net('Verbindung unterbrochen. Neuer Versuch läuft … Noch 31 s.').messageText,'Connection interrupted. Retrying … 31 s left.');
+  assert.equal(net('Verbindung unterbrochen. Nach 15 s kann ein anderer Gast deinen Platz übernehmen. Verbindungsversuche noch 29 s.').messageText,
+    'Connection interrupted. After 15 s another guest can take your seat. Retrying for another 29 s.');
   assert.equal(net('Warte auf Mitspieler … Noch 9 s.').messageText,'Waiting for other players … 9 s left.');
   assert.equal(net('Warte auf Mitspieler … Noch 9 s.',{names:['Mitspieler']}).messageText,'Waiting for Mitspieler … 9 s left.');
   assert.equal(net('Die Spielversionen passen nicht zusammen (hier 0123abcd, dort unbekannt). Bitte alle dasselbe Spielpaket verwenden.').message,

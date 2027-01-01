@@ -1441,7 +1441,10 @@ class Scene {
        camera=shown;
      }
    }
+   const beforeDrop=camera;
    camera=(this.crateShow??=new CrateShow()).update(v,camera,events,ui,steps/60);
+   const cameraCue=camera!==beforeDrop?'crate':ui.targetMode?'map':ui.aimMode?'scope':
+     stage.hold?'hold':(v.director.mode||'follow');
    // The way back to the shooter starts at the lens on screen, see the director.
    v.director.drawn={pos:[...camera.pos],target:[...camera.target]};
    // The slider for the field of view belongs to the follow view. Its share fades on the way to another
@@ -1470,7 +1473,8 @@ class Scene {
    // contains the same vertices as its joints, so never draw it twice.
    // Face acting is on the rigs only while their matrices are collected. See Acting.
    const nodes=[];
-   for(const d of (this.acting??=new Acting()).draw(v,events,ui.beats??steps,()=>Renderer.prototype._collect(v.roots))) {
+   const recoil=!!this.killTape&&!ui.calmCamera&&!ui.noShake;
+   for(const d of (this.acting??=new Acting()).draw(v,events,ui.beats??steps,()=>Renderer.prototype._collect(v.roots),recoil)) {
      if(!d.parts){nodes.push(d);continue;}
      if(!keep(d))continue;
      const soft=fluffy.has(d.n);
@@ -1555,6 +1559,9 @@ class Scene {
        this.geometry.set(mesh,geo={data,key,transient:duplicate?geo.transient:!!inline[key]&&!backed,last:dynamic?(duplicate?geo.last:Buffer.from(bytes)):null});mesh.dirty=false;
        if(spilled)overflow.push(geo);
      }
+     // When replay recording resumes, unchanged inline meshes have no disk copy and no new asset packet.
+     if(this.resumeKillcam && geo.transient && !inline[geo.key] && !this.resumeKillcam.has(geo.key))
+       this.resumeKillcam.set(geo.key,Buffer.from(geo.data.buffer,geo.data.byteOffset,geo.data.byteLength).toString('base64'));
      const tissue=deep&&cat&&n.name==='head'&&this.tissue(mesh,geo);
      // All 80 bytes are written every time, so nothing of the previous node remains.
      DRAFT.writeUInt32LE(id);DRAFT.writeUInt32LE(geo.key,4);
@@ -1647,7 +1654,7 @@ class Scene {
    // Snowfall settles on every map but the winter one, which is painted as snow already.
    const fall=env.climate?.[2]||0,drench=fall>0?{rain:1}:fall<0&&v.state.level.id!=='winter'?{snow:snowHue(env.sunColor)}:{};
    const sky=env.climate?.[2]&&env.precipitation>.01?{weather:[...env.climate.slice(0,3),...env.wind,env.precipitation,v.clock]}:{};
-   return {camera:{pos,target,fov,up:up||[0,1,0],...focus},...drench,...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
+   return {cameraCue,camera:{pos,target,fov,up:up||[0,1,0],...focus},...drench,...sky,sun:Array.from(env.sunDir),light:Array.from(env.sunColor),fog:Array.from(env.fogColor),quality:this.quality,
      ...(faces.length?{faces:Buffer.concat(faces).toString('base64')}:{}),
      ...(worn.length?{worn:Buffer.concat(worn).toString('base64')}:{}),
      ...(tiles.length?{tiles}:{}),...(reusable.length?{reusable}:{}),assets,inline,instances:out.subarray(0,offset).toString('base64'),particles:Buffer.from(fx.buffer).toString('base64'),

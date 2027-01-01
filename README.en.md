@@ -8,6 +8,8 @@ Clawtillery is a turn-based 3D artillery game for Windows. Two to four teams of 
 
 ## Quick start
 
+**Local test build from source** · On the home screen, press **G** for the practice range, **J** for the weekly shot or **H** for the two-team Courtyard Cup on one PC. **F5** retries a practice shot with identical wind and terrain. **Home** returns from match setup to the home screen. The public download below is still the previous release.
+
 Download [Clawtillery-Win64.zip](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261231-111251/Clawtillery-Win64.zip), extract the whole archive into its own folder and start **ClawtilleryUE.exe**. Press **O** in setup or during play, then click **English** in the top right or press **L**. The game starts in German and saves your choice in your portable profile. Each player can use a different interface language. The menus, HUD, weapon descriptions, campaign, lobby and updater follow that choice. To choose the cats’ voices and their subtitles separately, press **F1** in setup.
 
 To update, open **F2 → Updates** or start **Clawtillery-Update.exe** in the game folder. You can download and update without a GitHub account.
@@ -135,7 +137,7 @@ F10 followed by Enter leaves the online match. Esc cancels the prompt.
 **Good to know**
 
 - Names and appearance come from the first team in your own `Clawtillery.json`. The color depends on the slot. Saved profiles are not overwritten.
-- After a brief network interruption, a guest can return within 45 seconds. The room waits for the guest during this time. If the connection is lost for good, the match ends. A room opened for a rematch in advance can then be refilled with two or three people present. Everyone must agree again after a slot change. The game must keep running throughout.
+- After a disconnect, the game tries to reconnect for 45 seconds. The lobby reserves the seat for 15 seconds. Another guest can then take it. During a match, everyone waits up to 45 seconds for the guest. If the connection is lost for good, the match ends. A room opened for a rematch in advance can then be refilled with two or three people present. Everyone must agree again after a slot change. The game must keep running throughout.
 - Cross-play with the browser version and host migration are not possible.
 
 **Security for the host**

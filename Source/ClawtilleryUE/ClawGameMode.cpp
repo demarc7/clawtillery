@@ -636,6 +636,16 @@ void AClawController::BeginPlay()
         }
     }
     FString Wanted;
+    const bool bPractice=FParse::Param(Args,TEXT("ClawRange"));
+    const bool bWeekly=FParse::Value(Args,TEXT("ClawWeekly="),RangeCode,false) || FParse::Param(Args,TEXT("ClawWeekly"));
+    if (bPractice || bWeekly)
+    {
+        if ((bPractice && bWeekly) || FCString::Stristr(Args,TEXT("ClawMission=")))
+        {
+            Fail(CT_UI("Nur einen Spielmodus angeben.", "Choose one game mode."));return;
+        }
+        RangeKind=bWeekly?TEXT("weekly"):TEXT("practice");
+    }
     if (FParse::Value(Args,TEXT("ClawMission="),Wanted,false))
     {
         bool bNumber=!Wanted.IsEmpty() && Wanted.Len()<=9;
@@ -705,7 +715,7 @@ void AClawController::BeginPlay()
     SetInputMode(FInputModeGameOnly());
     bShowMouseCursor=false;
     if (!bProbe) OpenPointer();
-    StartGame();
+    StartGame(!RangeKind.IsEmpty());
 }
 
 bool FClawGpuScale::Sample(float GpuMs,int32 Cap)
@@ -745,8 +755,20 @@ void AClawController::RefreshScale(int32 Width,int32 Height)
     Set(TEXT("r.DynamicRes.OperationMode"),bNativeOutput || !GRHISupportsDynamicResolution ? 0.f : 2.f);
 }
 
-void AClawController::StartGame()
+void AClawController::StartRange(bool bWeekly)
 {
+    Story=0;
+    bStoryOpen=bSetupOpen=false;
+    RangeKind=bWeekly?TEXT("weekly"):TEXT("practice");
+    RangeCode.Reset();
+    StartGame(true);
+}
+
+void AClawController::StartGame(bool bKeepRange,bool bKeepCup)
+{
+    if (!bKeepCup || bOnline || Story>0 || bKeepRange) Cup=FClawCup{};
+    if (!bKeepRange) { RangeKind.Reset();RangeCode.Reset(); }
+    bRetryRange=false;
     StoryResult=-2;
     if (Story<=0 || bOnline) bPersonalRun=false;
     Shutdown();
@@ -797,6 +819,25 @@ void AClawController::Shutdown()
     }
     if (Process.IsValid())
     {
+        // A restart can beat CaptureKeys, or the previous response may have
+        // held back the input queue. Flush only the explicit save press.
+        // A duplicate S on this clip is idempotent in Killcam.store().
+        if (bClipKeyQueued && Writer && FPlatformProcess::IsProcRunning(Process))
+        {
+            FPlatformProcess::WritePipe(Writer,FString(TEXT("{\"steps\":0,\"saveShownClip\":true}\n")));
+            bKillcamSaving=true;
+        }
+        // The worker still needs files in Cache. Closing stdin asks Host.cjs to finish all pending clips.
+        // A final answer can exceed the pipe capacity, so drain it even though we no longer draw it.
+        if (bKillcamSaving && Writer && FPlatformProcess::IsProcRunning(Process))
+        {
+            FPlatformProcess::ClosePipe(nullptr,Writer);Writer=nullptr;
+            const double SaveUntil=FPlatformTime::Seconds()+16.;
+            while (FPlatformProcess::IsProcRunning(Process) && FPlatformTime::Seconds()<SaveUntil)
+            {
+                if (FPlatformProcess::ReadPipe(Reader).IsEmpty()) FPlatformProcess::Sleep(.005f);
+            }
+        }
         if (FPlatformProcess::IsProcRunning(Process)) FPlatformProcess::TerminateProc(Process);
         // Termination is asynchronous; an open geometry file would block the cleanup below.
         const double Until=FPlatformTime::Seconds()+2.;
@@ -817,6 +858,7 @@ void AClawController::Shutdown()
     WaitingForTiles.Reset();WaitingChars=0;
     if (auto* Effects=FindComponentByClass<UClawEffects>()) Effects->Silence();
     bReady=bBusy=bPausedLocal=bMenuOpen=bMapOpen=false;
+    bKillcamLive=bKillcamSaving=bClipKeyQueued=false;
     bFitSent=false;
     ForgetPreview();
 }
@@ -1002,13 +1044,15 @@ void AClawController::Send(int32 Steps, bool bInit)
     if (bInit)
     {
         auto Init=MakeShared<FJsonObject>();
-        Init->SetStringField(TEXT("level"),Level);
-        Init->SetStringField(TEXT("scheme"),Scheme);
+        // A cup overrides only this game's request. The setup draft, profile and normal restart stay untouched.
+        const TCHAR* CupMap=Cup.Map==FClawCup::EMap::Casa?TEXT("casa"):Cup.Map==FClawCup::EMap::Graz?TEXT("graz"):TEXT("hdorf");
+        Init->SetStringField(TEXT("level"),Cup.bActive?FString(CupMap):Level);
+        Init->SetStringField(TEXT("scheme"),Cup.bActive?FString(TEXT("quick")):Scheme);
         // Online the room comes from the setup draft. A guest offers names for the largest room.
-        const int32 TeamTotal=!bOnline?Players:bHosting?Draft.Value[FClawSetup::Players]:4;
-        const int32 CatTotal=!bOnline?CatsPerTeam:bHosting?Draft.Value[FClawSetup::Cats]:4;
+        const int32 TeamTotal=Cup.bActive?2:!bOnline?Players:bHosting?Draft.Value[FClawSetup::Players]:4;
+        const int32 CatTotal=Cup.bActive?FClawCup::CatsPerSide:!bOnline?CatsPerTeam:bHosting?Draft.Value[FClawSetup::Cats]:4;
         Profile.Apply(*Init,TeamTotal,Story>0 && !bOnline ? 4 : CatTotal);
-        if (!bOnline && !bProbe && Story==0 && Players-Bots>1) Init->SetBoolField(TEXT("hotseat"),true);
+        if (!bOnline && !bProbe && Story==0 && (Cup.bActive || Players-Bots>1)) Init->SetBoolField(TEXT("hotseat"),true);
         if (!bOnline && Story>0 && Profile.bBringCrew && Profile.HasTeamList())
             Init->SetNumberField(TEXT("storyCrew"),Profile.CrewMask);
         // Apply() writes nothing without a usable file, but a speed chosen in this session still counts.
@@ -1020,17 +1064,23 @@ void AClawController::Send(int32 Steps, bool bInit)
 	Init->SetBoolField(TEXT("familyOnly"),Profile.bFamilyOnly);
         Init->SetNumberField(TEXT("players"),TeamTotal);
         Init->SetNumberField(TEXT("catsPerTeam"),CatTotal);
-        Init->SetNumberField(TEXT("bots"),FMath::Clamp(Bots,0,Players));
-        if (bFromSetup) Init->SetNumberField(TEXT("cratesPerRound"),CrateRate);
+        Init->SetNumberField(TEXT("bots"),Cup.bActive?0:FMath::Clamp(Bots,0,Players));
+        if (bFromSetup && !Cup.bActive) Init->SetNumberField(TEXT("cratesPerRound"),CrateRate);
         Init->SetNumberField(TEXT("botLevel"),FMath::Clamp(Skill,1,3));
-        if (Seed>=0) Init->SetNumberField(TEXT("seed"),Seed);
+        if (Seed>=0 && !Cup.bActive) Init->SetNumberField(TEXT("seed"),Seed);
         if (FaceFromClip()) Init->SetBoolField(TEXT("faceProbe"),true);
         // The host lets a mission override every match setting except the voice.
         if (Story>0) Init->SetNumberField(TEXT("story"),Story);
+        if (!bOnline && !RangeKind.IsEmpty())
+        {
+            Init->SetStringField(TEXT("range"),RangeKind);
+            if (!RangeCode.IsEmpty()) Init->SetStringField(TEXT("rangeCode"),RangeCode);
+            if (bRetryRange) Init->SetBoolField(TEXT("rangeRetry"),true);
+        }
         // Online the draft of the host decides, see WriteNet().
-        if (!bOnline && !Story && Tide!=EClawTide::Map) Init->SetStringField(TEXT("tideRule"),ClawTideKey(Tide));
-        if (!bOnline && PlaysTavernBill(bTavernBill,Level,Story)) Init->SetBoolField(TEXT("tavernBill"),true);
-        if (!bOnline && SkipsRareCrates(bRareCrates,Scheme,Story)) Init->SetBoolField(TEXT("rareCrates"),false);
+        if (!bOnline && !Cup.bActive && !Story && Tide!=EClawTide::Map) Init->SetStringField(TEXT("tideRule"),ClawTideKey(Tide));
+        if (!bOnline && !Cup.bActive && PlaysTavernBill(bTavernBill,Level,Story)) Init->SetBoolField(TEXT("tavernBill"),true);
+        if (!bOnline && !Cup.bActive && SkipsRareCrates(bRareCrates,Scheme,Story)) Init->SetBoolField(TEXT("rareCrates"),false);
         if (bOnline) WriteNet(*Packet,*Init);
         Packet->SetObjectField(TEXT("init"),Init);
         Packet->SetStringField(TEXT("quality"),Quality);
@@ -1045,7 +1095,7 @@ void AClawController::Send(int32 Steps, bool bInit)
     if (bUiEnglishSent) Packet->SetBoolField(TEXT("uiEnglish"),true);
     if (Profile.bNoShake) Packet->SetBoolField(TEXT("noShake"),true);
     if (Profile.bFamilyOnly) Packet->SetBoolField(TEXT("familyOnly"),true);
-	if (Profile.bCalmCamera) Packet->SetBoolField(TEXT("calmCamera"),true);
+	if (Profile.bCalmCamera || (bProbe && FParse::Param(FCommandLine::Get(),TEXT("ClawCalm")))) Packet->SetBoolField(TEXT("calmCamera"),true);
     // Only changes, the start value travels in init. Goes out in the lobby and in a paused match as well.
     if (!bInit && MouseSent!=Profile.Sensitivity) Packet->SetNumberField(TEXT("mouseSensitivity"),Profile.Sensitivity);
     MouseSent=Profile.Sensitivity;
@@ -1053,7 +1103,14 @@ void AClawController::Send(int32 Steps, bool bInit)
     if (bPortrait) Packet->SetNumberField(TEXT("portrait"),PortraitCat);
     AddSpeech(*Packet);
     if (!bInit) AddPreview(*Packet);
+    // The displayed frame owns the press, even if Receive() has just restored the match.
+    if (bClipKeyQueued)
+    {
+        Packet->SetBoolField(TEXT("saveShownClip"),true);
+        bKillcamSaving=true;
+    }
     Packet->SetArrayField(TEXT("inputs"),Events);Events.Reset();
+    bClipKeyQueued=false;
     if (bNetStart && !bInit) Packet->SetStringField(TEXT("netAction"),TEXT("start"));
     // Between two matches the host may have picked another map in the lobby.
     if (bNetStart && !bInit && Rematch.Rounds>0) Packet->SetStringField(TEXT("netLevel"),Draft.LevelKey());
@@ -1130,6 +1187,9 @@ void AClawController::Receive()
             ProbeRow.Answer=float((ParseStart-SentAt)*1000.);
         }
         if (!bValid || !Frame.IsValid()){bBusy=false;Fail(CT_UI("Ungueltige Szenendaten.", "Invalid scene data."));return;}
+        bKillcamLive=bKillcamSaving=false;
+        Frame->TryGetBoolField(TEXT("killcamLive"),bKillcamLive);
+        Frame->TryGetBoolField(TEXT("killcamSaving"),bKillcamSaving);
         Stage->PrepareTiles(*Frame,Cache);
         if (!Stage->TilesReady(true))
         {
@@ -1254,6 +1314,8 @@ void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Ch
         HUD->VoiceChannel=FindComponentByClass<UClawLines>();
         if (!bOnline && !bReady) Frame->TryGetStringField(TEXT("localRelease"), HUD->LocalRelease);
         HUD->TakeChart(Frame);
+        if (Cup.bActive) Cup.Observe(StoryOutcome(*Frame));
+        HUD->Cup=Cup;
         if (Story>0 && !bOnline && StoryResult==-2)
         {
             StoryResult=StoryOutcome(*Frame);
@@ -1292,6 +1354,14 @@ void AClawController::PresentFrame(const TSharedPtr<FJsonObject>& Frame,int32 Ch
                 && (*Chapter)->TryGetNumberField(TEXT("story"),Number) && Number==Story
                 && (*Chapter)->TryGetNumberField(TEXT("cats"),PerTeam) && PerTeam>0;
             TeamCount=2;CatCount=TeamCount*PerTeam;
+        }
+        else if (!RangeKind.IsEmpty())
+        {
+            const TSharedPtr<FJsonObject>* Drill=nullptr;
+            FString Kind;
+            bChapter=Frame->TryGetObjectField(TEXT("range"),Drill)
+                && (*Drill)->TryGetStringField(TEXT("kind"),Kind) && Kind==RangeKind;
+            TeamCount=2;CatCount=2;
         }
         const bool bLoaded=bChapter && Frame->GetArrayField(TEXT("cats")).Num()==CatCount
             && Frame->GetArrayField(TEXT("teams")).Num()==TeamCount && IsValid(Stage->Camera.Get());
@@ -1374,6 +1444,7 @@ void AClawController::PrepareReview(const TSharedPtr<FJsonObject>& Frame)
     {
         // TickSetup pauses the match and fills the HUD exactly as after F2.
         if (!bSetupOpen) OpenSetup(false);
+        Draft.bHome=FParse::Param(FCommandLine::Get(),TEXT("ClawHome"));
         if (!Frame->GetBoolField(TEXT("paused"))) return;
     }
     else if (Review==TEXT("mouse"))
@@ -1517,6 +1588,9 @@ void AClawController::NoteProbeMessage(const FJsonObject& Frame, int32 Size)
         (*Turn)->TryGetStringField(TEXT("phase"),PhaseName);
     }
     PhaseName=PhaseName.Left(24);
+    FString Cue;
+    if (Frame.TryGetStringField(TEXT("cameraCue"),Cue) && Cue.Len()<=24 && !Cue.IsEmpty() && !Cue.Contains(TEXT(",")) && !Cue.Contains(TEXT("\n")) && !Cue.Contains(TEXT("\r")))
+        ProbeRow.CameraCue=FName(*Cue);
     ProbeRow.Phase=PhaseName.IsEmpty()?INDEX_NONE:ProbePhases.Find(PhaseName);
     if (!PhaseName.IsEmpty() && ProbeRow.Phase==INDEX_NONE && ProbePhases.Num()<32) ProbeRow.Phase=ProbePhases.Add(PhaseName);
     if (MarkInput<=0. && PhaseName==TEXT("aim")) MarkInput=FPlatformTime::Seconds();
@@ -1562,6 +1636,7 @@ FClawFrameRow AClawController::CloseProbeRow(double Before)
     }
     ProbeRow=FClawFrameRow();
     ProbeRow.Phase=Row.Phase;
+    ProbeRow.CameraCue=Row.CameraCue;
     ProbeRow.Components=Row.Components;
     ProbeTail=0.;
     return Row;
@@ -1626,19 +1701,19 @@ FString AClawController::FrameReport() const
 
 FString AClawController::WriteFrameCsv() const
 {
-    FString Csv=TEXT("frame,end_s,sim_s,frame_ms,controller_ms,head_ms,tail_ms,outside_ms,receive_ms,read_ms,parse_ms,show_ms,messages,payload_chars,items,assets,components,phase,busy,ipc_age_ms,cam_move_uu,cam_turn_deg,fov_deg,geo_loads,geo_terrain_verts,geo_other_verts,geo_read_ms,geo_convert_ms,geo_submit_ms,geo_terrain_ms,geo_other_ms,geo_inline_other_ms,geo_inline_terrain_ms,geo_file_other_ms,geo_file_terrain_ms,geo_mask_ms,geo_top_ms,geo_top_key,geo_top_bytes,geo_top_source,ipc_ms,state_age_ms,lost_ms,blast,say_ms,say_decode_ms,say_face_ms,focus\n");
+    FString Csv=TEXT("frame,end_s,sim_s,frame_ms,controller_ms,head_ms,tail_ms,outside_ms,receive_ms,read_ms,parse_ms,show_ms,messages,payload_chars,items,assets,components,phase,busy,ipc_age_ms,cam_move_uu,cam_turn_deg,fov_deg,geo_loads,geo_terrain_verts,geo_other_verts,geo_read_ms,geo_convert_ms,geo_submit_ms,geo_terrain_ms,geo_other_ms,geo_inline_other_ms,geo_inline_terrain_ms,geo_file_other_ms,geo_file_terrain_ms,geo_mask_ms,geo_top_ms,geo_top_key,geo_top_bytes,geo_top_source,ipc_ms,state_age_ms,lost_ms,blast,say_ms,say_decode_ms,say_face_ms,focus,camera_cue\n");
     Csv.Reserve(ProbeRows.Num()*360+720);
     for (int32 I=0;I<ProbeRows.Num();++I)
     {
         const FClawFrameRow& Row=ProbeRows[I];
-        Csv+=FString::Printf(TEXT("%d,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%.3f,%.2f,%.3f,%.2f,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.3f,%d,%.3f,%.3f,%.3f,%d\n"),
+        Csv+=FString::Printf(TEXT("%d,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%.3f,%.2f,%.3f,%.2f,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.3f,%d,%.3f,%.3f,%.3f,%d,%s\n"),
             I,Row.At,Row.Sim,Row.Span,Row.Head+Row.Tail,Row.Head,Row.Tail,Row.Outside,Row.Receive,Row.Read,Row.Parse,Row.Show,
             Row.Messages,Row.Payload,Row.Items,Row.Assets,Row.Components,Row.Phase,int32(Row.bBusy),
             Row.Ipc,Row.Moved,Row.Turned,Row.Fov,
             Row.GeoLoads,Row.GeoTerrainVerts,Row.GeoOtherVerts,Row.GeoRead,Row.GeoConvert,Row.GeoSubmit,Row.GeoTerrain,Row.GeoOther,
             Row.GeoInlineOther,Row.GeoInlineTerrain,Row.GeoFileOther,Row.GeoFileTerrain,Row.GeoMask,
             Row.GeoTop,Row.GeoTopKey,Row.GeoTopBytes,Row.GeoTopSource,
-            Row.Answer,Row.Age,Row.Lost,Row.Blasts,Row.Say,Row.SayDecode,Row.SayFace,int32(Row.bFocus));
+            Row.Answer,Row.Age,Row.Lost,Row.Blasts,Row.Say,Row.SayDecode,Row.SayFace,int32(Row.bFocus),*Row.CameraCue.ToString());
     }
     if (!FFileHelper::SaveStringToFile(Csv,*ProbeCsvPath())) return TEXT("Frame data: not saved\n");
     return FString::Printf(TEXT("Frame data: %d rows in ClawProbeFrames.csv, %d dropped\n"),ProbeRows.Num(),ProbeRowsLost);
@@ -1856,6 +1931,10 @@ void AClawController::CaptureKeys()
         EKeys::Up,EKeys::Down,EKeys::BackSpace,EKeys::Tab,EKeys::Escape,EKeys::Enter,
         EKeys::LeftMouseButton,EKeys::RightMouseButton
     };
+    const int32 Wheel=int32(WasInputKeyJustPressed(EKeys::MouseScrollUp))-int32(WasInputKeyJustPressed(EKeys::MouseScrollDown));
+    // A wheel step and its confirmation can be sampled in one frame.
+    // In the open arsenal navigate first, otherwise keep Tab before the wheel.
+    if (Wheel && bMenuOpen) Add()->SetNumberField(TEXT("wheel"),Wheel);
     for (const FKey& K:Keys)
     {
         auto Edge=[&](bool bDown)
@@ -1867,14 +1946,14 @@ void AClawController::CaptureKeys()
         };
         if (WasInputKeyJustPressed(K))
         {
+            if (K==EKeys::S && bClipKeyQueued) {Edge(false);continue;}
             // Let go and pressed again within one frame: without both edges the release and the fresh press are lost.
             if (Held.Contains(K) && WasInputKeyJustReleased(K)) Edge(false);
             if (!Held.Contains(K)) Edge(true);
         }
         if (!IsInputKeyDown(K) && Held.Contains(K)) Edge(false);
     }
-    const int32 Wheel=int32(WasInputKeyJustPressed(EKeys::MouseScrollUp))-int32(WasInputKeyJustPressed(EKeys::MouseScrollDown));
-    if (Wheel) Add()->SetNumberField(TEXT("wheel"),Wheel);
+    if (Wheel && !bMenuOpen) Add()->SetNumberField(TEXT("wheel"),Wheel);
     float DX=0,DY=0;GetInputMouseDelta(DX,DY);
     if (DX!=0 || DY!=0)
     {
@@ -1948,7 +2027,7 @@ void AClawController::TickNotice()
 
 bool AClawController::WantsSetup() const
 {
-    if (bProbe) return false;
+    if (bProbe || !RangeKind.IsEmpty()) return false;
     static const TCHAR* const Options[]={TEXT("ClawMap="),TEXT("ClawScheme="),TEXT("ClawBots="),TEXT("ClawSkill="),TEXT("ClawSeed="),TEXT("ClawMission=")};
     for (const TCHAR* Option:Options)
     {
@@ -2117,6 +2196,7 @@ void AClawController::OpenSetup(bool bAtStart)
     Draft.Load(Level,Scheme,Players,CatsPerTeam,Bots,Skill,CrateRate,bTavernBill,bRareCrates);
     Draft.Row=FClawSetup::Map;
     Draft.bFresh=bAtStart;
+    Draft.bHome=bAtStart;
     Draft.Tide=Tide;
     Draft.bTideHelp=false;
     SetupLead=bAtStart?1.5f:0.f;
@@ -2248,8 +2328,23 @@ bool AClawController::TickSetup(float DeltaSeconds)
         // The room keys and the hosting question come before the ordinary setup keys.
     }
     else if (Pressed(EKeys::U)) OpenUpdater();
+    else if (Pressed(EKeys::Home))
+    {
+        ClearNetNotice();
+        Draft.bHome=!Draft.bHome;
+    }
+    else if (Pressed(EKeys::G)) StartRange(false);
+    else if (Pressed(EKeys::J)) StartRange(true);
+    else if (Draft.bHome && Pressed(EKeys::H))
+    {
+        Story=0;
+        bStoryOpen=bSetupOpen=false;
+        Cup.Begin();
+        StartGame(false,true);
+    }
     else if (Pressed(EKeys::T))
     {
+        Draft.bHome=false;
         Draft.ToggleTide();
         Draft.bTideHelp=true;
         Draft.Row=FClawSetup::Rules;
@@ -2258,11 +2353,12 @@ bool AClawController::TickSetup(float DeltaSeconds)
     {
         const int32 CurrentBots=Draft.Value[FClawSetup::Bots], CurrentSkill=Draft.Value[FClawSetup::Skill];
         Draft.Load(TEXT("tavern"),TEXT("standard"),4,4,CurrentBots,CurrentSkill,-1,true);
+        Draft.bHome=false;
         Draft.Tide=EClawTide::Map;
         Draft.bTideHelp=false;
         Draft.Row=FClawSetup::Bill;
     }
-    else if (Pressed(EKeys::P))
+    else if (Pressed(EKeys::P) || (Draft.bHome && Pressed(EKeys::Enter)))
     {
         Story=FMath::Max(1,Profile.ChapterResume);
         bPersonalRun=!bProbe;
@@ -2284,13 +2380,21 @@ bool AClawController::TickSetup(float DeltaSeconds)
         if (TeamsOpen()) TeamEditor->Team=Tap.Index;
     }
     else if (Tap.Type==EClawTap::Start) StartFromSetup();
-    else if (Pressed(EKeys::R)) { Draft.bTideHelp=false; Draft.ToggleQuick(); }
+    else if (Pressed(EKeys::R))
+    {
+        if (!Draft.bHome || !Draft.IsQuick()) Draft.ToggleQuick();
+        Draft.bHome=false;
+        Draft.bTideHelp=false;
+        Draft.Row=FClawSetup::Rules;
+    }
+    else if (Draft.bHome && bToggle) Draft.bHome=false;
     else if (!Process.IsValid() && Pressed(EKeys::F5))
     {
         bSetupOpen=false;
         bConsumed=false;
     }
     else if (bToggle || Pressed(EKeys::Escape)) CloseSetup();
+    else if (Draft.bHome) { /* Only visible actions can change the setup. */ }
     else if (Pressed(EKeys::Enter))
     {
         if (Draft.Row==FClawSetup::Start) StartFromSetup();
@@ -2565,8 +2669,21 @@ void AClawController::PlayerTick(float DeltaSeconds)
     const bool bModal=bBookShot || (!bMouseKeys && !bAskHost && !bAskQuit && !TeamsOpen() && TickStory()) || TickSetup(DeltaSeconds) || bMouseKeys;
     if (bOnline) return;
     TickNotice();
+    if (!bModal && !bPausedLocal && bKillcamLive && !bShowMouseCursor && WasInputKeyJustPressed(EKeys::S))
+        bClipKeyQueued=true;
     if (!bModal && Pressed(EKeys::F6)) {Story=0;Level=TEXT("random");Seed=-1;StartGame();return;}
-    if (!bModal && Pressed(EKeys::F5))
+    if (!bModal && Cup.bActive)
+    {
+        const int32 Pick=Pressed(EKeys::F5)?0:bPausedLocal?-1:Pressed(EKeys::One)?1:Pressed(EKeys::Two)?2:-1;
+        if (Pick>=0 && Cup.Advance(Pick)) {StartGame(false,true);return;}
+    }
+    if (!bModal && !RangeKind.IsEmpty() && Pressed(EKeys::F5))
+    {
+        // A failed host cannot supply the previous shot, but F5 still restarts the drill.
+        if (!Process.IsValid()) {StartGame(true);return;}
+        bRetryRange=true;
+    }
+    else if (!bModal && !Cup.bActive && Pressed(EKeys::F5))
     {
         if (const int32 Next=StoryAfter(Story,StoryResult); Next!=Story && !bProbe)
         {
@@ -2613,6 +2730,18 @@ void AClawController::PlayerTick(float DeltaSeconds)
         {
             ClawInput::ForgetPreviousCat(Events);
         }
+    }
+    // Drain the old packet before geometry IDs start at one again. Reuse the
+    // local process and its private cache so F5 keeps the previous shot.
+    if (bRetryRange && !bBusy && !bModal && Process.IsValid())
+    {
+        ReturnToLobby();
+        if (auto* Effects=FindComponentByClass<UClawEffects>()) Effects->Silence();
+        bPausedLocal=false;
+        ForgetPreview();
+        Send(0,true);
+        bRetryRange=false;
+        return;
     }
     if (!bReady) return;
     // Once per rendered frame, also while the simulation is busy. Held captures show the exact scene.

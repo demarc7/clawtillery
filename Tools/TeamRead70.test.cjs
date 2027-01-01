@@ -122,7 +122,9 @@ test('the names of the four teams stay apart and can be read on the plate in fro
       .map(([r,g,b,white])=>Math.cbrt(dot(l,[r,g,b])/white));
     return [116*y-16,500*(x-y),200*(y-z)];
   };
-  assert.match(HUD,/Label\(Cat\.Name, TextX, [^;]*Legible\(Tint, NameLight\)/,'the name is not drawn in the colour of its team');
+  assert.match(HUD,/const FString Title = bTeach \? [^;]* : Cat\.Name;/);
+  assert.match(HUD,/Label\(Title, TextX, [^;]*Legible\(Tint, NameLight\)/,'names and tutorial roles keep the colour of their team');
+  assert.match(HUD,/bCompact = !bTeach && !bOverview && Found\.Num\(\) >= 4/);
   const least=Number(HUD.match(/constexpr float NameLight = ([.\d]+)f/)[1]);
   const plate=HUD.match(/FLinearColor Ink = Srgb\((\d+), (\d+), (\d+), ([.\d]+)f\)/).slice(1).map(Number);
   // Legible() of the HUD. The plate is not quite opaque, so white shines through a little.

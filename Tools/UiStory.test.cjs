@@ -25,12 +25,14 @@ function germanAim(m) {
     boss: `${m.boss}${rounds} besiegen`,
     race: `In ${m.limit} Sekunden ${m.route ? 'über alle Wegpunkte zum Baum' : 'zum Baum in der Mitte'}`,
     crown: m.limit === 1 ? 'Einen eigenen Zug in der Mitte beenden' : `${m.limit} eigene Züge in der Mitte beenden`,
-    precision: `In 3 Zügen mindestens ${m.limit} Schaden anrichten`
+    precision: m.precisionWeapon === 'yarnRocket' ? `Mit der Wollrakete ${m.limit} Schaden in 3 Zügen` : `In 3 Zügen mindestens ${m.limit} Schaden anrichten`
   }[m.goal];
 }
 const germanBook = () => missions.map((m, i) => ({
   title: m.title, story: m.story, chapter: CHAPTERS[Math.floor(i / 8)], aim: germanAim(m),
-  facts: `Katzen pro Team: ${m.cats} · Gegner: ${['leicht', 'mittel', 'schwer'][m.cpu - 1]}`
+  facts: m.goal === 'race' ? `Eine Katze gegen die Uhr · ${m.limit} Sekunden`
+    : m.goal === 'boss' ? `${m.cats} Katzen gegen ${m.boss} · ${['leicht', 'mittel', 'schwer'][m.cpu - 1]}`
+    : `Katzen pro Team: ${m.cats} · Gegner: ${['leicht', 'mittel', 'schwer'][m.cpu - 1]}`
 }));
 
 const page = fields => english(freeze({book: [fields]})).book[0];
@@ -86,11 +88,14 @@ test('translates every kind of aim', () => {
     ['In 90 Sekunden über alle Wegpunkte zum Baum', 'Reach the tree via all waypoints in 90 seconds'],
     ['Einen eigenen Zug in der Mitte beenden', 'End one of your turns in the center'],
     ['3 eigene Züge in der Mitte beenden', 'End 3 of your turns in the center'],
+    ['Mit der Wollrakete 25 Schaden in 3 Zügen', 'Deal 25 damage with Yarn Rockets in 3 turns'],
     ['In 3 Zügen mindestens 45 Schaden anrichten', 'Deal at least 45 damage in 3 turns']
   ]) assert.equal(page({aim: german}).aim, expected);
 });
 
 test('translates the facts at every difficulty', () => {
+  assert.equal(page({facts: 'Eine Katze gegen die Uhr · 75 Sekunden'}).facts, 'One cat against the clock · 75 seconds');
+  assert.equal(page({facts: '3 Katzen gegen Big Biscuit · leicht'}).facts, '3 cats vs. Big Biscuit · easy');
   for (const [german, expected] of [['leicht', 'easy'], ['mittel', 'medium'], ['schwer', 'hard']])
     assert.equal(page({facts: `Katzen pro Team: 3 · Gegner: ${german}`}).facts, `Cats per team: 3 · Rivals: ${expected}`);
 });
@@ -108,6 +113,7 @@ test('translates every kind of status', () => {
     ['Etappe 1 von 1 · Ziel hinter dir', 'Leg 1 of 1 · Goal behind you'],
     ['0 von 1 Zug gehalten · Ziel rechts', '0 of 1 turn held · Goal to your right'],
     ['1 von 3 Zügen gehalten · Ziel links', '1 of 3 turns held · Goal to your left'],
+    ['Wollrakete 12/25 · Zug 1 von 3', 'Yarn Rocket 12/25 · Turn 1 of 3'],
     ['12 von 25 Schaden · Züge 1 von 3', '12 of 25 damage · Turns 1 of 3']
   ]) assert.equal(chapter({status: german}).status, expected);
 });

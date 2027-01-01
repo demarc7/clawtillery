@@ -48,6 +48,7 @@ test('it opens with the usable weapons, packed to the left of their groups', () 
   const {look, picked} = opened(), view = look();
   assert.deepEqual([view.all, view.toggle, view.rows, picked()], [false, true, START, 'yarnRocket']);
   assert.equal(view.arsenalRows.length, 7, 'every group keeps its row');
+  assert.deepEqual(view.lines,[0,1,3,5,6],'only non-empty groups get screen space');
 });
 
 test('the full view and the entries themselves keep their old places', () => {
@@ -103,16 +104,52 @@ test('the pointer reaches the switch above the grid, and that click never equips
   assert.deepEqual([look().all, look().point], [true, false], 'the view lasts for the turn, the pointer starts anew');
 });
 
-test('the pointer jumps empty groups both ways and stays inside', () => {
+test('packed pointer travel keeps its fractional position through hidden rows and stays inside', () => {
   const {host, press, picked, match} = opened(), move = (dx, dy) => { host.input({dx, dy}); return picked(); };
   press('Down');
   assert.equal(move(0, 60), 'pawSwipe');
-  assert.deepEqual(match.ui.menuPoint, [.5, 3]);
-  assert.equal(move(0, -5), 'hairball');
+  assert.ok(Math.abs(match.ui.menuPoint[1]-(3.5+16/44))<1e-10);
+  assert.equal(move(0, -5), 'pawSwipe');
+  assert.equal(move(0, -55), 'hairball');
+  assert.ok(Math.abs(match.ui.menuPoint[1]-1.5)<1e-10);
   assert.equal(move(0, 1e6), 'plank');
   assert.equal(move(1e6, 0), 'skip');
   const [x, y] = match.ui.menuPoint;
   assert.ok(x < Host.menuWidth(6) && y < 7, 'a legal point for online guests');
+});
+
+test('all 127 non-empty combinations of visible groups align selection, pointer and remote screen', () => {
+  const {host,look,ammo,sim,match,picked} = opened({scheme:'mayhem'});
+  const other = opened({scheme:'mayhem'});
+  sim.turn.round = other.sim.turn.round = 30;
+  for (const id of CT.WEAPON_ORDER) ammo[id] = -1;
+  const first = look().rows.map(ids => ids[0]);
+  assert.ok(first.every(Boolean));
+  for (let mask=1;mask<128;mask++){
+    const visible = first.flatMap((id,i)=>mask&(1<<i)?[i]:[]);
+    for (const id of CT.WEAPON_ORDER) ammo[id]=other.ammo[id]=0;
+    for (const i of visible) ammo[first[i]]=other.ammo[first[i]]=-1;
+    host.choice = slot(first[visible[0]]);
+    delete match.ui.menuPoint;
+    const verify = index=>{
+      const row=visible[index],v=look();
+      assert.deepEqual(v.lines,visible);
+      assert.equal(picked(),first[row]);
+      assert.deepEqual(v.menuPoint,[.5,row+.5]);
+      other.host.choice=host.choice;
+      other.host.readShelf(host.shelfState());
+      other.match.ui.menuPoint=match.ui.menuPoint;
+      const mirror=other.look(false);
+      assert.deepEqual(mirror.lines,v.lines);
+      assert.deepEqual(mirror.menuPoint,v.menuPoint);
+      assert.equal(mirror.rows[mirror.lines[index]][0],picked());
+    };
+    for (let i=1;i<visible.length;i++){host.input({dx:0,dy:44}); verify(i);}
+    for (let i=visible.length-2;i>=0;i--){host.input({dx:0,dy:-44}); verify(i);}
+    host.input({dx:0,dy:1});
+    host.input({dx:0,dy:-1});
+    verify(0);
+  }
 });
 
 test('used up in hand, nothing left at all, and a find under the open arsenal', () => {

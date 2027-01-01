@@ -107,28 +107,48 @@ test('skip, pause and the switch',t=>{
   go({steps:0,inputs:[{pause:false}]});
   const f=go({steps:1,inputs:[{key:'X',down:true}]});
   assert.equal(cam.busy,false);assert.equal(cam.on,false);
+  assert.equal(cam.tape,null);assert.equal(host.scene.killTape,null);
   same(stage,plain);
   assert.equal(JSON.parse(fs.readFileSync(path.join(cam.dir,'settings.json'),'utf8')).on,false);
   assert.match(go({steps:1}).notice,/^Killcam aus/);
   assert.equal(cam.tick([]),false);
+  for(let n=0;n<40;n++)go({steps:2});
+  assert.equal(cam.tape,null);assert.equal(host.scene.killTape,null);assert.equal(host.scene.resumeKillcam,null);
   // The arsenal switches it on again.
   host.match.ui.menu=true;
   assert.equal(cam.key({key:'X',down:true}),true);
   assert.equal(cam.on,true);assert.equal(host.match.ui.menu,false);
   assert.equal(cam.key({key:'X',down:true}),false,'closed arsenal leaves X to the cat');
+  go({steps:1});
+  assert.equal(cam.tape.frames.length,1);
+  assert.equal(cam.tape.now.size,host.scene.last.size);
+  for(const [id,rec] of host.scene.last) {
+    assert.ok(cam.tape.now.get(id)?.equals(rec),'resumed part '+id);
+    assert.ok(cam.tape.versions.has(rec.readUInt32LE(4)),'resumed mesh '+id);
+  }
+  same(stage,plain);
+  go({steps:1,killcam:false});
+  assert.equal(cam.tape,null);assert.equal(host.scene.killTape,null);
 });
 
 test('a saved scene plays again from its file, then the match goes on',async t=>{
   const game=open(t),{host,cam,stage,plain,go}=game;
+  cam.toggle();go({steps:4});
+  assert.equal(cam.tape,null);
+  cam.toggle();
   until(game);
   go({steps:1,inputs:[{key:'S',down:true}]});
+  assert.equal(cam.pendingSaves.size,1);
   const saved=await cam.saving;
+  assert.equal(cam.pendingSaves.size,0);
   assert.ok(saved.bytes>1e6&&saved.bytes<6e7);
   assert.match(go({steps:1}).notice,/gespeichert!/);
   const {clip}=cam.play,copy=load(saved.file);
   assert.equal(copy.star,clip.star);assert.equal(copy.times.length,clip.times.length);
   go({steps:1,inputs:[{key:'SpaceBar',down:true}]});
   assert.equal(cam.busy,false);same(stage,plain);
+  cam.toggle();
+  assert.equal(cam.tape,null);
   const before=state(host.match.sim);
   host.match.ui.menu=true;
   go({steps:0,inputs:[{key:'R',down:true},{key:'R',down:false}]});
@@ -139,15 +159,66 @@ test('a saved scene plays again from its file, then the match goes on',async t=>
   go({steps:1,inputs:[{key:'Right',down:true}]});
   assert.equal(cam.play.player.tick,0,'the only scene starts again');
   while(cam.busy)go({steps:4});
+  assert.equal(cam.tape,null);assert.equal(host.scene.killTape,null);
   same(stage,plain);
   assert.equal(state(host.match.sim),before);
-  await new Promise(done=>setTimeout(done,300));
+  // Player.close() removes hundreds of files asynchronously on a busy build host.
+  const deadline=Date.now()+5000;
+  while(Date.now()<deadline&&fs.readdirSync(game.cache).some(x=>+x.split('.')[0]>0x40000000))
+    await new Promise(done=>setTimeout(done,50));
   assert.deepEqual(fs.readdirSync(game.cache).filter(x=>+x.split('.')[0]>0x40000000),[],'files of a replay go away');
   // Broken and missing files.
   fs.writeFileSync(saved.file,'nothing');
   host.match.ui.menu=true;cam.key({key:'R',down:true});go({steps:0});go({steps:0});
   assert.equal(cam.busy,false);assert.equal(host.news.text,'Diese Killcam lässt sich nicht öffnen.');
+  assert.equal(cam.tape,null);
   same(stage,plain);
+});
+
+test('only an explicit save from the last displayed frame gets one request of grace',async t=>{
+  const game=open(t),{cam,go}=game;
+  until(game);
+  while(cam.busy)go({steps:8});
+  assert.ok(cam.justEnded);
+  go({steps:0,saveShownClip:true});
+  assert.equal(cam.justEnded,null);
+  assert.equal(cam.pendingSaves.size,1);
+  assert.equal(load((await cam.saving).file).level,'abbey');
+  go({steps:0,saveShownClip:true});
+  assert.equal(cam.pendingSaves.size,0);
+});
+
+test('closing the game pipe during a slow save leaves a complete clip',{timeout:60000},async t=>{
+  const {spawn}=require('node:child_process'),{once}=require('node:events');
+  const cache=fs.mkdtempSync(path.join(os.tmpdir(),'claw-clip-exit-'));
+  const setup=path.join(cache,'delay.cjs'),host=require.resolve('../runtime/Host.cjs');
+  // A fixed threshold gets the first valid hit. Delay only the writer, longer than the old exit timer.
+  fs.writeFileSync(setup,"if(require('node:worker_threads').isMainThread)require("+JSON.stringify(require.resolve('../runtime/Killcam.cjs'))+
+    ").Judge.prototype.special=()=>true;else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,1100);");
+  const child=spawn(process.execPath,['--require',setup,host,cache],{windowsHide:true,stdio:['pipe','pipe','inherit'],
+    env:{...process.env,LOCALAPPDATA:cache,CLAW_FINISH:''}});
+  const exited=once(child,'exit');
+  t.after(async()=>{
+    if(child.exitCode===null&&child.signalCode===null)child.kill();
+    await exited;fs.rmSync(cache,{recursive:true,force:true});
+  });
+  const read=require('node:readline').createInterface({input:child.stdout})[Symbol.asyncIterator]();
+  async function ask(req){
+    child.stdin.write(JSON.stringify({...SCREEN,steps:8,...req})+'\n');
+    const {value}=await read.next();assert.ok(value);
+    const frame=JSON.parse(value);assert.ok(!frame.error,frame.error);return frame;
+  }
+  let frame=await ask({init:{level:'abbey',seed:5,bots:4,players:4,botLevel:3,voice:'off',scheme:'mayhem'},quality:'low'});
+  assert.ok(!frame.killcamSaving);
+  for(let n=0;n<1500&&!frame.killcamLive;n++)frame=await ask({});
+  assert.ok(frame.killcamLive);
+  frame=await ask({steps:0,inputs:[{key:'S',down:true},{key:'SpaceBar',down:true}]});
+  assert.ok(frame.killcamSaving&&!frame.killcamLive);
+  child.stdin.end();
+  assert.deepEqual(await exited,[0,null]);
+  const dir=path.join(cache,'Killcam'),files=fs.readdirSync(dir);
+  assert.equal(files.length,1);assert.match(files[0],/\.clawcam$/);
+  assert.equal(load(path.join(dir,files[0])).level,'abbey');
 });
 
 test('a failure during a replay brings the whole live picture back',t=>{

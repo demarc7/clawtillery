@@ -19,12 +19,12 @@
   CT.MISSIONS = [
     // ---------------- Kapitel 1: Zaunkrieg ----------------
     { title: "Zaungäste", story: "Die Mistkübel-Banditen haben ihr Fetzerl auf unseren Gartenzaun g'hängt. Zeigen wir ihnen, dass die Verandapfoten mehr können als in der Sonn' dösen. Am besten noch vor der Jause.",
-      level: 'backyard', seed: 1101, goal: 'win', limit: 0, cats: 2, hp: 100, cpu: 1, scheme: 'standard', sky: 'day', weather: 'clear' },
+      level: 'backyard', seed: 1198, goal: 'win', limit: 0, cats: 2, hp: 100, cpu: 1, scheme: 'standard', sky: 'day', weather: 'clear' },
     { title: "Wollnachhilfe", story: "Der alte Tom besteht drauf: Wer zur nächsten Rauferei will, bringt zuerst eine Wollrakete ins Ziel. 25 Schaden in drei Zügen. Er schaut zu und ist jetzt schon nicht beeindruckt.",
-      level: 'backyard', seed: 1137, goal: 'precision', limit: 25, cats: 3, hp: 100, cpu: 1, scheme: 'artillery', sky: 'day', weather: 'clear' },
+      level: 'backyard', seed: 1137, goal: 'precision', precisionWeapon: 'yarnRocket', limit: 25, cats: 3, hp: 100, cpu: 1, scheme: 'artillery', sky: 'day', weather: 'clear' },
     { title: "Der Dosenraub", story: "Die Banditen horten Sardinendosen auf der Küchenanrichte. Schupf sie in die verschüttete Milch, bevor die Menschen heimkommen und wie immer uns die Schuld geben.",
       level: 'kitchen', seed: 1212, goal: 'win', limit: 10, cats: 2, hp: 100, cpu: 1, scheme: 'standard', sky: 'day', weather: 'clear' },
-    { title: "Drachenjagd", story: "Optional: Im großen Baum in der Mitte hängt ein Drachen in Fischform fest. Sei zuerst dort und hol ihn auf die Veranda. Braucht kein Mensch. Darum geht's aber nicht.",
+    { title: "Drachenjagd", story: "Optional: Im großen Baum in der Mitte hängt ein Drachen in Fischform fest. Kletter rechtzeitig zum Drachen hinauf. Braucht kein Mensch. Darum geht's aber nicht.",
       level: 'backyard', seed: 1258, goal: 'race', limit: 75, cats: 1, hp: 100, cpu: 1, scheme: 'standard', sky: 'sunset', weather: 'clear' },
     { title: "Ersitzungsrecht", story: "Seit jeher gilt: Wer mitten am Rasen sitzt, dem g'hört der Garten. Setz deine Pfoten dorthin und lass sie dort. Die Tradition ist deppert, aber sie ist unsere.",
       level: 'backyard', seed: 1304, goal: 'crown', limit: 1, cats: 3, hp: 100, cpu: 1, scheme: 'builders', sky: 'day', weather: 'clear' },

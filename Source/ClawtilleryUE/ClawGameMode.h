@@ -29,6 +29,7 @@ struct FClawFrameRow
     float Receive=0.f, Read=0.f, Parse=0.f, Show=0.f, Ipc=0.f;
     float Moved=0.f, Turned=0.f, Fov=0.f;
     int32 Messages=0, Payload=0, Items=0, Assets=0, Components=0, Phase=-1;
+    FName CameraCue;
     int32 GeoLoads=0, GeoTerrainVerts=0, GeoOtherVerts=0;
     float GeoRead=0.f, GeoConvert=0.f, GeoSubmit=0.f, GeoTerrain=0.f, GeoOther=0.f;
     float GeoInlineOther=0.f, GeoInlineTerrain=0.f, GeoFileOther=0.f, GeoFileTerrain=0.f, GeoMask=0.f, GeoTop=0.f;
@@ -92,6 +93,7 @@ private:
     // Simulated time that a long frame may catch up on. Anything beyond is dropped.
     static constexpr double MaxBacklog=8./60.;
     bool bBusy=false, bPausedLocal=false, bReady=false, bFocused=true, bProbe=false;
+    bool bKillcamLive=false, bKillcamSaving=false, bClipKeyQueued=false;
     bool bMenuOpen=false, bMapOpen=false;
     FClawSetup Draft;
     FClawProfile Profile;
@@ -226,7 +228,11 @@ private:
     FDelegateHandle ShotHandle;
     TArray<TSharedPtr<FJsonValue>> Events;
     TSet<FKey> Held;
-    void StartGame();
+    FString RangeKind, RangeCode;
+    bool bRetryRange=false;
+    void StartRange(bool bWeekly);
+    FClawCup Cup;
+    void StartGame(bool bKeepRange=false,bool bKeepCup=false);
     void Shutdown();
     void Fail(const FString& Why);
     void FinishProbe(uint8 Code);

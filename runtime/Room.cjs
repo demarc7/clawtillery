@@ -551,6 +551,7 @@ class Room {
     if (state === 'opening' && this.#reserved) return TEXT.reserved;
     if (state === 'opening') return this.host ? 'Der Online-Raum wird geöffnet …' : 'Verbindung zum Gastgeber wird aufgebaut …';
     if (state === 'play') return '';
+    if (cut && state === 'lobby') return `Verbindung unterbrochen. Nach ${GRACE / 1000} s kann ein anderer Gast deinen Platz übernehmen. Verbindungsversuche noch ${this.#seconds(this.#lost + REJOIN)} s.`;
     if (cut) return `${TEXT.again} Noch ${this.#seconds(this.#lost + REJOIN)} s.`;
     if (state === 'hold') return `Warte auf ${this.#names[this.#waiting] || 'Mitspieler'} … Noch ${this.#seconds(this.#until)} s.`;
     if (!this.host && !this.#agreed) return (this.#aborted ? 'Die Partie wurde abgebrochen. Weiter mit der übrigen Gruppe?'

@@ -2,7 +2,7 @@
 // Starts all 32 original missions through the real Host and Match.
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {test}=require('node:test');
-const {Host}=require('../runtime/Host.cjs');
+const {Host,localView}=require('../runtime/Host.cjs');
 
 const rivals=['Mistkübel-Banditen','Hafenkater','Frostpfoten-Syndikat','Samthalsband'];
 const chapters=['Zaunkrieg','Ebbe','Kaltfront','Die feine Gesellschaft'];
@@ -36,6 +36,23 @@ test('Campaign',async t=>{try {
     assert.equal(page.title,m.title);assert.equal(page.story,m.story);
     assert.equal(page.chapter,chapters[Math.floor(i/8)]);
     assert.ok(page.aim&&!/undefined|NaN/.test(page.aim+page.facts),`${label}: aim`);
+    const [ours,theirs]=[0,1].map(team=>first.cats.filter(c=>c.team===team&&c.alive&&c.hp>0));
+    const englishPage=localView(first,true).book[i],english=englishPage.facts;
+    assert.equal(page.boss,m.goal==='boss',label);
+    assert.equal(englishPage.boss,page.boss,label);
+    if(m.goal==='race'){
+      assert.deepEqual([ours.length,theirs.length],[1,0],label);
+      assert.equal(page.facts,`Eine Katze gegen die Uhr · ${cfg.turnTime} Sekunden`,label);
+      assert.equal(english,`One cat against the clock · ${cfg.turnTime} seconds`,label);
+    }else if(m.goal==='boss'){
+      assert.equal(theirs.length,1,label);
+      assert.ok(page.facts.startsWith(`${ours.length} Katzen gegen ${theirs[0].name} · `),label);
+      assert.ok(english.startsWith(`${ours.length} cats vs. ${theirs[0].name} · `),label);
+    }else{
+      assert.equal(ours.length,theirs.length,label);
+      assert.ok(page.facts.startsWith(`Katzen pro Team: ${ours.length} · Gegner: `),label);
+      assert.ok(english.startsWith(`Cats per team: ${ours.length} · Rivals: `),label);
+    }
 
     let next;
     for(let n=0;n<4;n++)next=host.frame({...view,steps:8});
@@ -127,6 +144,109 @@ test('Campaign',async t=>{try {
     const s=host.match.sim;
     assert.equal(s.cfg.ammo,undefined);s.turn.round=5;s.lootRng=()=>.03;
     assert.equal(s._crateKind([]),'gold');
+  });
+  // Keep the first two lessons winnable from the real spawn with normal input.
+  const firstShot=(story,aim,ticks)=>{
+    start({story,voice:'off'});
+    const m=host.match,s=m.sim,events=[];
+    for(let i=0;i<300&&s.turn.phase==='start';i++)m.step();
+    assert.equal(s.turn.phase,'aim');
+    const fire=actions=>events.push(...m.step({actions}));
+    fire([...aim,{a:'fireDown'}]);
+    for(let i=1;i<ticks;i++)fire([]);
+    if(s.turn.charging)fire([{a:'fireUp'}]);
+    for(let i=0;i<400&&s.turn.team===0&&s.turn.phase!=='over';i++)fire([]);
+    assert.equal(events.find(e=>e.e==='fire')?.weapon,'yarnRocket');
+    assert.ok(events.some(e=>e.e==='dmg'&&s.catById(e.catId)?.team===1&&e.loss>=25));
+    return s;
+  };
+  await t.test('Zaungäste opens with a clean shot at the original aim and a prompt bot turn',()=>{
+    const s=firstShot(1,[],54);
+    assert.equal(s.turn.team,1);
+    assert.ok(s.time<12,'the bot should have control within 12 seconds of simulation');
+  });
+  await t.test('both opening rivals stay in clear view before and after Q',()=>{
+    const {sub,dot,norm,cross}=globalThis.CT3D.V3;
+    for(const height of [1080,1200]){
+      start({story:1,voice:'off'});
+      const step=inputs=>host.frame({width:1920,height,steps:4,inputs});
+      for(let i=0;i<70;i++)step([]);
+      for(const aim of [false,true]){
+        if(aim)step([{key:'Q',down:true}]);
+        for(let i=0;i<15;i++)step([]);
+        const {camera:{pos,target,fov,up},cats}=step([]);
+        assert.equal(host.match.ui.aimMode,aim);
+        const look=norm(sub(target,pos)),side=norm(cross(look,up)),rise=cross(side,look);
+        const rivals=cats.filter(c=>c.team===1);
+        assert.equal(rivals.length,2);
+        for(const c of rivals){
+          const ray=sub([c.x,c.y,c.z],pos),half=dot(ray,look)*Math.tan(fov/2);
+          assert.ok(!c.covered&&Math.max(Math.abs(dot(ray,side))*height/1920,Math.abs(dot(ray,rise)))<half,
+            `rival ${c.id} out of sight at 1920x${height}, aim=${aim}`);
+        }
+      }
+    }
+  });
+  await t.test('Zaungäste caps both healing paths at starting HP, including the amount shown',()=>{
+    start({story:1});
+    const s=host.match.sim;
+    for(const c of s.cats){
+      for(const type of ['health','epic']){
+        c.hp=94;
+        s._pickup(c,{type});
+        assert.equal(c.hp,100);
+        assert.equal(s.takeEvents().find(e=>e.e==='pickup').what,'+6 LP');
+        s._pickup(c,{type});
+        assert.equal(c.hp,100);
+        s.takeEvents();
+      }
+    }
+    start({story:3});
+    const next=host.match.sim,cat=next.activeCat();
+    next._pickup(cat,{type:'health'});
+    assert.equal(cat.hp,next.cfg.hp+25,'later missions still allow overhealing');
+  });
+  await t.test('Wollnachhilfe accepts a full shot 43 degrees left and 14 degrees below level',()=>{
+    const s=firstShot(2,[{a:'aim',dyaw:-43*Math.PI/180,dpitch:-14*Math.PI/180-.35}],96);
+    assert.equal(s.turn.winner,0);
+    assert.equal(s.arena.damage,50);
+    assert.equal(host.frame({...view,steps:0}).chapter.status,'Wollrakete 50/25 · Zug 1 von 3');
+  });
+  await t.test('Wollnachhilfe credits only a friendly rocket and its consequences',()=>{
+    const first=start({story:2});
+    assert.match(first.book[1].aim,/Wollrakete/);
+    const s=host.match.sim,me=s.activeCat(),[a,b,c]=s.cats.filter(q=>q.team===1);
+    const rocket={id:1,sourceId:me.id,weapon:'yarnRocket'};
+    s.damage(a,35,me.id); // A strike, even with the rocket selected.
+    s.damage(a,5,me.id,false,{...rocket,weapon:'litter'});
+    s.damage(a,5,b.id,false,{...rocket,sourceId:b.id});
+    s.damage(a,5,b.id,false,rocket);
+    s.damage(me,5,me.id,false,rocket);
+    s._drown(b,false);
+    assert.equal(s.arena.damage,0);
+    s.damage(a,9,me.id,false,rocket);
+    CT.markKnock(a,me.id,rocket);
+    CT.landCat(s,a,500);
+    assert.equal(s.arena.damage,25,'9 explosive damage and 16 from the fall');
+    CT.markKnock(c,me.id,rocket);
+    s._drown(c,false);
+    assert.equal(s.arena.damage,125,'the water counts only the HP remaining');
+    host.match.step();
+    assert.equal(s.turn.winner,0);
+  });
+  await t.test('Kettenblitz cannot pass Wollnachhilfe but still passes Neffenschießen',()=>{
+    for(const story of [2,10]){
+      start({story});
+      const m=host.match,s=m.sim,target=s.cats.find(c=>c.team===1);
+      for(let i=0;i<300&&s.turn.phase==='start';i++)m.step();
+      s.turn.round=2;
+      const {x,y,z}=target;
+      m.step({actions:[{a:'select',w:'thunder'},{a:'target',x,y:y-9,z}]});
+      for(let i=0;i<80&&s.turn.phase!=='over';i++)m.step();
+      assert.equal(target.hp,65);
+      assert.equal(s.arena.damage,story===2?0:35);
+      assert.equal(s.turn.winner,story===2?null:0);
+    }
   });
   await t.test('optional cast keeps positions, objectives, bosses and missing profile seats',()=>{
     for(const story of [1,8,32]){

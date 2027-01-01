@@ -332,6 +332,8 @@ const ROOM_KEYS=new Map(Object.entries({
   'Die Verbindung zum Gastgeber ist abgebrochen.':'The connection to the host was lost.'
 }));
 const ROOM_KEY_RULES=[
+  [/^Verbindung unterbrochen\. Nach (\d+) s kann ein anderer Gast deinen Platz übernehmen\. Verbindungsversuche noch (\d+) s\.$/,(_,seat,retry)=>
+    `Connection interrupted. After ${seat} s another guest can take your seat. Retrying for another ${retry} s.`],
   [/^Verbindung unterbrochen\. Neuer Versuch läuft …(?: Noch (\d+) s\.)?$/,(_,s)=>
     `Connection interrupted. Retrying …${s?` ${s} s left.`:''}`],
   [/^Warte auf die Zusage von (.+) …$/s,(_,who)=>`Waiting for ${who} to accept …`],

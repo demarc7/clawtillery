@@ -858,10 +858,10 @@ void AClawHUD::DrawHUD()
         Button(EKeys::Enter,X+32.f,Y+207.f,W-64.f,75.f);
         return;
     }
-    if (bOver)
+	const bool bRange = Frame->HasField(TEXT("range"));
+	if (bOver)
 	{
-		DrawTeams();
-		DrawWinner();
+		if (!bRange) { DrawTeams(); DrawWinner(); }
 	}
 	else if (bArsenal) { DrawArsenal(); }
 	else
@@ -880,7 +880,8 @@ void AClawHUD::DrawHUD()
 		if (!Notice.IsEmpty()) { Toast(Notice, NewsY, Gold); }
 		else if (!BillNote.IsEmpty()) { Toast(BillNote, NewsY, Gold, BillNoteTeam); }
 	}
-	DrawGuide();
+	if (bRange && (bOver || !bArsenal)) { DrawRange(); }
+	else { DrawGuide(); }
 	if (bOver || !bArsenal) { DrawMission(); }
 	if (bOverview && !bOver && !bArsenal) { DrawReticle(); }
 	if (bShowSubtitles && !bArsenal && !bOverview && VoiceChannel.IsValid() && VoiceChannel->HasDialogue()
@@ -944,6 +945,9 @@ void AClawHUD::DrawHUD()
 			const float L=X+30.f+(N%2)*476.f,T=Y+134.f+(i?86.f:0.f)+float(N/2)*86.f;
 			static_assert(UE_ARRAY_COUNT(Actions)==UE_ARRAY_COUNT(Keys));
 			const float Span=i && i!=SpeedRow?460.f:936.f;
+			// A tied or completed cup can restart. Between wins only the
+			// losing side's two map buttons may advance the series.
+			if (Cup.Chooser() >= 0 && Actions[i]==EKeys::F5) continue;
 			Button(Actions[i],L,T,Span,72.f);
 			Fill(i?Slot:DeepTeal,L,T,Span,72.f);
 			Badge(Keys[i].Pic,L+42.f,T+36.f,54.f);
@@ -1367,6 +1371,13 @@ void AClawHUD::DrawTeams()
 	const float H = 20.f + TeamRow * Teams.Num(), Top = ViewH - Margin - H;
 	const float NameX = EdgeX + 52.f, BarW = TeamNameW + 20.f;
 	const float CountX = EdgeX + TeamNameW + 101.f;
+	if (Cup.bActive && !bOver)
+	{
+		Fill(DeepTeal, EdgeX, Top - 54.f, TeamPanelW, 48.f);
+		Badge(EClawIcon::Trophy, EdgeX + 26.f, Top - 30.f, 34.f);
+		Label(CT_FMT("Hofmeisterschaft   %d : %d   ·   2 Siege", "Courtyard Cup   %d : %d   ·   First to two", Cup.Wins[0], Cup.Wins[1]),
+			EdgeX + 51.f, Top - 45.f, 25.f, Cream, 0.f, TeamPanelW - 62.f);
+	}
 	Panel(EdgeX, Top, TeamPanelW, H, Gold);
 	for (int32 i = 0; i < Teams.Num(); ++i)
 	{
@@ -1588,7 +1599,12 @@ void AClawHUD::DrawWeapon()
 		}
 		if (WeaponId == TEXT("jetpack") && IsMyTurn() && GetNum(Item, TEXT("ammo")) != 0.f)
 		{
-			Label(CT_UI("Leertaste halten + WASD", "Hold Space + WASD"), StripX, TextY, 24.f, Cream, 0.f, CardW - 36.f);
+			const FString Trigger = GetStr(Frame, TEXT("trigger"));
+			const TCHAR* JetTip = Trigger == TEXT("thrust")
+				? (AimPress.IsEmpty() ? CT_UI("Start · W, S oder Leertaste", "Launch · W, S or Space") : CT_UI("Start · Leertaste", "Launch · Space"))
+				: Trigger == TEXT("launch") ? CT_UI("Linksklick · Jet starten", "Left click · Launch jet")
+				: CT_UI("Linksklick · Jet anlegen", "Left click · Ready jet");
+			Label(JetTip, StripX, TextY, 24.f, Cream, 0.f, CardW - 36.f);
 			return;
 		}
 		if (WeaponId == TEXT("pawSwipe"))
@@ -1600,6 +1616,12 @@ void AClawHUD::DrawWeapon()
 	Fill(Slot, X + 18.f, Y + 92.f, CardW - 36.f, 12.f);
 	if (bCharging && Power > 0.f) { Fill(Power > .85f ? Alarm : Teal, X + 18.f, Y + 92.f, (CardW - 36.f) * Power, 12.f); }
 	for (int32 i=1;i<10;++i) { Fill(Solid,X+18.f+(CardW-36.f)*float(i)*.1f,Y+92.f,2.f,12.f); }
+	if (MissionPower > 0.f && Phase == TEXT("aim"))
+	{
+		const float At = X + 18.f + (CardW - 36.f) * MissionPower;
+		Fill(Solid, At - 4.f, Y + 86.f, 8.f, 24.f);
+		Fill(FLinearColor::White, At - 2.f, Y + 87.f, 4.f, 22.f);
+	}
 }
 
 FVector2D AClawHUD::MapCursor() const
@@ -1633,7 +1655,9 @@ void AClawHUD::DrawReticle()
             X=ViewW*float(U); Y=ViewH*float(V);
             if (Edge>0. && (bPower || GetFlag(Mark,TEXT("dot"),false)))
             {
-                Label(TEXT("Q"),X,Y+(V<.5?48.f:-76.f),23.f,Gold,.5f);
+                const float CueY=Y+(V<.5?48.f:-76.f);
+                Fill(Ink,X-21.f,CueY-4.f,42.f,38.f);
+                Label(TEXT("Q"),X,CueY,27.f,Gold,.5f);
             }
         }
     }
@@ -1670,6 +1694,13 @@ void AClawHUD::DrawReticle()
 	{
 		Ring(X, Y, 38.f, Solid, 10.f);
 		Ring(X, Y, 38.f, Power > .85f ? Alarm : Gold, 6.f, Power);
+		if (MissionPower > 0.f)
+		{
+			// Match the card's high-contrast tick to the clockwise charge ring.
+			const float DX = FMath::Sin(Tau * MissionPower), DY = -FMath::Cos(Tau * MissionPower);
+			Stroke(X + DX * 30.f, Y + DY * 30.f, X + DX * 46.f, Y + DY * 46.f, Solid, 8.f);
+			Stroke(X + DX * 30.f, Y + DY * 30.f, X + DX * 46.f, Y + DY * 46.f, FLinearColor::White, 4.f);
+		}
 		if (!bOverview)
 		{
 			// The same figure as on the weapon card, where the eyes are during the charge.
@@ -1821,7 +1852,7 @@ void AClawHUD::DrawCatTags()
 	Reserve((ViewW - TopW) * .5f, TopY, TopW, TopH);
 	Reserve(ViewW - EdgeX - 176.f, 20.f, 200.f, 146.f);
 	Reserve(0.f, ViewH + 1.f, ViewW, 100.f); // a tag below the paws stays on the screen
-	if (MissionNo > 0 || Room.State != FClawNet::Off) { Reserve(Margin, TopY, FClawMission::PanelW, FClawMission::PanelH); }
+	if (MissionNo > 0 || Room.State != FClawNet::Off || Frame->HasField(TEXT("range"))) { Reserve(Margin, TopY, FClawMission::PanelW, FClawMission::PanelH); }
 	Reserve(EdgeX, ViewH - Margin - TeamH, TeamPanelW, TeamH);
 	Reserve(ViewW - EdgeX - CardW, ViewH - Margin - SideH, CardW, SideH);
 	Reserve(ViewW * .5f - 580.f, ViewH - 66.f, 1160.f, 66.f);
@@ -1869,7 +1900,12 @@ void AClawHUD::DrawCatTags()
 		const bool bOwes = Bill.bSeen && Tag.Cat == Bill.Cat;
 		const float HealthW = TextWidth(Health, Px), ChangeW = Delta != 0 ? TextWidth(Change, Px) + 9.f : 0.f;
 		const float Fixed = MarkW + HealthW + ChangeW + (bRoof ? 30.f : 0.f) + (bOwes ? 26.f : 0.f) + 9.f;
-		float NameW = !Cat.bBoxed ? FMath::Min(TextWidth(Cat.Name, Px), NameMax) + 10.f : 0.f;
+		// In the first lesson identify both sides even with custom team colours.
+		const bool bTeach = MissionNo == 1 && RoundNo == 1 && Phase == TEXT("aim") && IsMyTurn() && !bOverview;
+		const FString Title = bTeach ? FString(Cat.Team == 0 ? CT_UI("Eigenes Team", "Ally") : CT_UI("Gegner", "Rival")) : Cat.Name;
+		const bool bCompact = !bTeach && !bOverview && Found.Num() >= 4 && Tag.Cat != ActiveCat
+			&& !bOwes && Delta == 0 && FMath::Abs(Tag.U - ViewW * .5f) > ViewW * .14f;
+		float NameW = !Cat.bBoxed && !bCompact ? FMath::Min(TextWidth(Title, Px), NameMax) + 10.f : 0.f;
 		FTagWish Wish;
 		Wish.Cat = Tag.Cat;
 		Wish.U = Tag.U;
@@ -1901,7 +1937,7 @@ void AClawHUD::DrawCatTags()
 		if (NameW > 0.f)
 		{
 			// The name alone tells the team, there is no mark on the cat or below it.
-			Label(Cat.Name, TextX, Y + 3.f, Px, Legible(Tint, NameLight), 0.f, NameMax);
+			Label(Title, TextX, Y + 3.f, Px, Legible(Tint, NameLight), 0.f, NameMax);
 			TextX += NameW;
 		}
 		Label(Health, TextX, Y + 3.f, Px, Cat.bBoxed ? Muted : Cat.Hp <= 25.f ? Alarm : Gold);
@@ -2010,9 +2046,9 @@ void AClawHUD::DrawArsenal()
 	bArsenalFilter = false;
 	const TArray<FVal>* Arsenal = GetList(Frame, TEXT("arsenal"));
 	const TArray<FVal>* Groups = GetList(Frame, TEXT("arsenalRows"));
-	// The panel scales with the shorter screen axis. All seven rows stay on screen.
+	// The panel scales with the shorter screen axis. Up to seven rows fit.
 	constexpr float W = 1780.f, H = 908.f, PitchX = 124.f, PitchY = 111.f;
-	constexpr float CellH = PitchY - 8.f, DetailsW = 486.f;
+	constexpr float DetailsW = 486.f;
 	const float X = (ViewW - W) * .5f, Y = (ViewH - H - 56.f) * .5f;
 	const float GridX = X + 247.f, GridY = Y + 108.f;
 	const float Right = X + W - 24.f, Card = Right - DetailsW;
@@ -2050,6 +2086,21 @@ void AClawHUD::DrawArsenal()
 	if (Frame->TryGetObjectField(TEXT("arsenalView"), FilterPtr) && FilterPtr) { Filter = *FilterPtr; }
 	const bool bAll = GetFlag(Filter, TEXT("all"), true);
 	const TArray<FVal>* Packed = bAll ? nullptr : GetList(Filter, TEXT("slots"));
+	// Keep the fixed group numbers for colours and network cursors. Only their screen rows move.
+	const TArray<FVal>* Lines = Packed ? GetList(Filter, TEXT("lines")) : nullptr;
+	int32 LineOf[Rows];
+	for (int32 Row = 0; Row < Rows; ++Row) { LineOf[Row] = Lines ? INDEX_NONE : Row; }
+	if (Lines)
+	{
+		for (int32 i = 0; i < Lines->Num() && i < Rows; ++i)
+		{
+			double Group;
+			if (!(*Lines)[i].IsValid() || !(*Lines)[i]->TryGetNumber(Group) || Group < 0. || Group >= Rows) { continue; }
+			LineOf[static_cast<int32>(Group)] = i;
+		}
+	}
+	const float StepY = Lines ? PitchY * Rows / FMath::Clamp(Lines->Num(), 5, Rows) : PitchY;
+	const float CellH = StepY - 8.f, PadY = (StepY - PitchY) * .5f;
 	const TArray<FVal>* Reasons = bAll ? GetList(Filter, TEXT("why")) : nullptr;
 	bArsenalFilter = GetFlag(Filter, TEXT("toggle"), false);
 
@@ -2094,19 +2145,19 @@ void AClawHUD::DrawArsenal()
 		double Place = GetNum(Item, TEXT("col"), -1.f);
 		if (Packed && !(Packed->IsValidIndex(i) && (*Packed)[i].IsValid() && (*Packed)[i]->TryGetNumber(Place))) { continue; }
 		const int32 Col = static_cast<int32>(FMath::RoundToDouble(Place));
-		if (Col < 0 || Col >= Columns) { continue; }
-		const float CX = GridX + Col * StepX, CY = GridY + Row * PitchY;
+		if (Col < 0 || Col >= Columns || LineOf[Row] == INDEX_NONE) { continue; }
+		const float CX = GridX + Col * StepX, CY = GridY + LineOf[Row] * StepY;
 		const float IconX = CX + (bNames ? 57.f : TileW*.5f);
 		if (bPick) { Fill(Gold,CX-3.f,CY-3.f,TileW+6.f,CellH+6.f); }
 		Fill(bPick ? Srgb(62,58,66) : bReady ? Slot : Srgb(17,24,44), CX, CY, TileW, CellH);
 		if (bNames)
 		{
-			Label(GetStr(Item,TEXT("name")),CX+111.f,CY+24.f,28.f,bPick ? Gold : Cream,0.f,TileW-123.f);
-			Fill(Tints[Row],CX+111.f,CY+65.f,32.f,3.f);
+			Label(GetStr(Item,TEXT("name")),CX+111.f,CY+PadY+24.f,28.f,bPick ? Gold : Cream,0.f,TileW-123.f);
+			Fill(Tints[Row],CX+111.f,CY+PadY+65.f,32.f,3.f);
 		}
 		if (!WeaponIcon(i, IconX, CY + CellH * .45f, FMath::Min(bPick ? 98.f : 92.f, TileW - 8.f), bReady || bPick ? 1.f : .50f) && !bNames)
 		{
-			Label(GetStr(Item, TEXT("name")), CX + TileW * .5f, CY + 30.f, 22.f, Cream, .5f, TileW - 8.f);
+			Label(GetStr(Item, TEXT("name")), CX + TileW * .5f, CY + PadY + 30.f, 22.f, Cream, .5f, TileW - 8.f);
 		}
 		if (bEquipped)
 		{
@@ -2138,17 +2189,13 @@ void AClawHUD::DrawArsenal()
 	}
 	for (int32 Row = 0; Row < Rows; ++Row)
 	{
-		const float CY = GridY + PitchY * Row;
+		if (LineOf[Row] == INDEX_NONE) { continue; }
+		const float CY = GridY + StepY * LineOf[Row];
 		const bool bHere = Row == SelectedRow;
-		if (Packed && !Ready[Row])
-		{
-			Fill(Srgb(15,22,39), GridX, CY, StepX*Columns-8.f, CellH);
-			Label(CT_UI("Noch keine Waffe bereit", "No weapon ready yet"),GridX+24.f,CY+34.f,26.f,Muted);
-		}
 		if (bHere) { Fill(Slot, X+24.f, CY, 213.f, CellH); }
 		Fill(Tints[Row], X+24.f, CY + (bHere ? 0.f : 17.f), bHere ? 7.f : 4.f, bHere ? CellH : CellH-34.f);
-		Label((*Groups)[Row]->AsString(), X+46.f, CY+18.f, 31.f, Tints[Row], 0.f, 185.f);
-		Label(CT_FMT("%d / %d bereit", "%d / %d ready", Ready[Row], Counts[Row]), X+46.f, CY+57.f, 22.f, Ready[Row] ? Cream : Muted);
+		Label((*Groups)[Row]->AsString(), X+46.f, CY+PadY+18.f, 31.f, Tints[Row], 0.f, 185.f);
+		Label(CT_FMT("%d / %d bereit", "%d / %d ready", Ready[Row], Counts[Row]), X+46.f, CY+PadY+57.f, 22.f, Ready[Row] ? Cream : Muted);
 	}
 	// The switch sits right above the grid, where the pointer leaves it upwards. See MENU_LIFT in Host.cjs.
 	constexpr float TabW = 128.f, TabH = 46.f;
@@ -2192,7 +2239,11 @@ void AClawHUD::DrawArsenal()
 		if ((*Mouse)[0]->TryGetNumber(MX) && (*Mouse)[1]->TryGetNumber(MY)
 			&& MX>=0. && MX<Columns && MY>=0. && MY<Rows)
 		{
-			DrawPointer(GridX+float(MX)*StepX-4.f, GridY+float(MY)*PitchY-4.f);
+			const int32 Row = static_cast<int32>(MY);
+			if (LineOf[Row] != INDEX_NONE)
+			{
+				DrawPointer(GridX+float(MX)*StepX-4.f, GridY+(LineOf[Row]+float(MY)-Row)*StepY-4.f);
+			}
 		}
 	}
 
@@ -2294,6 +2345,66 @@ void AClawHUD::DrawRetreat()
 	Label(FString::Printf(TEXT("%d s"), FMath::CeilToInt(TimeLeft)), X + FleeW - 20.f, Y + 7.f, 44.f, Edge, 1.f, 96.f);
 	Fill(Slot, X + 20.f, BarY, FleeW - 40.f, 8.f);
 	Fill(Edge, X + 20.f, BarY, (FleeW - 40.f) * FMath::Clamp(TimeLeft / ClockSpan, 0.f, 1.f), 8.f);
+}
+
+void AClawHUD::DrawRange()
+{
+	using namespace ClawHudUtil;
+	const FObj* Data = nullptr;
+	if (!Frame->TryGetObjectField(TEXT("range"), Data) || !Data) { return; }
+	const bool bWeekly = GetStr(*Data, TEXT("kind")) == TEXT("weekly");
+	const FString Title = bWeekly ? CT_FMT("Wochenwurf  %s", "Weekly Shot  %s", *GetStr(*Data, TEXT("code")))
+		: FString(CT_UI("Schießstand", "Shooting Range"));
+	const int32 Score = FMath::RoundToInt(GetNum(*Data, TEXT("score")));
+	const int32 Best = FMath::RoundToInt(GetNum(*Data, TEXT("best")));
+	const int32 Tries = FMath::RoundToInt(GetNum(*Data, TEXT("tries")));
+	const FObj* Shot = nullptr;
+	const bool bShot = (*Data)->TryGetObjectField(bOver ? TEXT("shot") : TEXT("last"), Shot) && Shot;
+	const FString Stats = CT_FMT("Versuche %d   ·   Rekord %d/50", "Shots %d   ·   Best %d/50", Tries, Best);
+	const FString Values = bShot ? CT_FMT("%d %% Kraft   ·   %d°", "%d%% power   ·   %d°",
+		FMath::RoundToInt(100.f * GetNum(*Shot, TEXT("power"))),
+		FMath::RoundToInt(FMath::RadiansToDegrees(GetNum(*Shot, TEXT("pitch"))))) : FString();
+	if (bOver)
+	{
+		BlockMenu(EClawLayer::Result);
+		const float X = ViewW * .5f - 380.f, Y = ViewH * .5f - 150.f;
+		Panel(X, Y, 760.f, 300.f, Gold);
+		Badge(Score == 50 ? EClawIcon::Trophy : EClawIcon::Target, X + 67.f, Y + 69.f, 78.f);
+		Label(Title, X + 126.f, Y + 17.f, 32.f, Gold, 0.f, 605.f);
+		Label(bShot ? CT_FMT("%d von 50 Punkten", "%d out of 50 points", Score) : FString(CT_UI("Zeit abgelaufen", "Time’s up")),
+			X + 126.f, Y + 55.f, 52.f, Cream, 0.f, 605.f);
+		Label(Stats, X + 30.f, Y + 131.f, 28.f, Teal, 0.f, 382.f);
+		Label(Values, X + 730.f, Y + 131.f, 28.f, Cream, 1.f, 304.f);
+		Fill(Gold, X + 30.f, Y + 195.f, 416.f, 74.f);
+		Label(CT_UI("F5   Noch einmal", "F5   Try again"), X + 238.f, Y + 210.f, 35.f, Solid, .5f, 388.f);
+		Button(EKeys::F5, X + 30.f, Y + 195.f, 416.f, 74.f);
+		Fill(Slot, X + 462.f, Y + 195.f, 268.f, 74.f);
+		Label(CT_UI("F2   Menü", "F2   Menu"), X + 596.f, Y + 211.f, 33.f, Cream, .5f, 244.f);
+		Button(EKeys::F2, X + 462.f, Y + 195.f, 268.f, 74.f);
+		return;
+	}
+
+	const float X = Margin, Y = TopY, W = FClawMission::PanelW;
+	Panel(X, Y, W, FClawMission::PanelH, Teal);
+	Label(Title, X + 14.f, Y + 5.f, 27.f, Gold, 0.f, W - 146.f);
+	Label(CT_UI("F5   Neu", "F5   Retry"), X + W - 14.f, Y + 7.f, 23.f, Cream, 1.f, 108.f);
+	Label(bShot ? CT_FMT("Zuletzt   %s", "Last shot   %s", *Values) : FString(CT_UI("Q zielen   ·   Linksklick halten", "Q to aim   ·   Hold left click")),
+		X + 14.f, Y + 38.f, 23.f, Cream, 0.f, W - 28.f);
+	Label(Stats, X + 14.f, Y + 67.f, 23.f, Teal, 0.f, W - 28.f);
+	if (!bShot) { return; }
+
+	// Mark the old impact on the restored terrain, never a prediction of the new shot.
+	const TArray<FVal>* Hit = GetList(*Shot, TEXT("landing"));
+	if (!Hit || Hit->Num() != 3) { return; }
+	const FVector At((*Hit)[0]->AsNumber() * 2., (*Hit)[2]->AsNumber() * 2., (*Hit)[1]->AsNumber() * 2.);
+	const FVector Screen = Project(At);
+	const float U = float(Screen.X) / Unit, V = float(Screen.Y) / Unit;
+	if (Screen.Z > 0. && FVector::DotProduct(At - ViewLoc, ViewRot.Vector()) > 10. &&
+		U > 18.f && U < ViewW - 18.f && V > 130.f && V < ViewH - 160.f)
+	{
+		Ring(U, V, 13.f, Solid, 6.f);
+		Ring(U, V, 13.f, Teal, 3.f);
+	}
 }
 
 void AClawHUD::DrawWinner()
@@ -2532,7 +2643,36 @@ void AClawHUD::DrawWinner()
 		Label(Stats[i].Figure, FigureX, CellY + 6.f, 32.f, Gold);
 		Label(Stats[i].Caption, CaptionX, CellY + 11.f, 24.f, Cream, 0.f, FMath::Max(1.f, CellX + CellW - 6.f - CaptionX));
 	}
-    if (MissionNo > 0 && Room.State == FClawNet::Off)
+	if (Cup.bActive && Room.State == FClawNet::Off && Teams.Num() == 2)
+	{
+		BlockMenu(EClawLayer::Result);
+		const float Top = Y - 208.f, Mid = X + W * .5f;
+		Panel(X, Top, W, 168.f, Gold);
+		Label(Teams[0].Name, Mid - 82.f, Top + 12.f, 34.f, Legible(Teams[0].Color), 1.f, W * .5f - 106.f);
+		Label(Teams[1].Name, Mid + 82.f, Top + 12.f, 34.f, Legible(Teams[1].Color), 0.f, W * .5f - 106.f);
+		Label(FString::Printf(TEXT("%d : %d"), Cup.Wins[0], Cup.Wins[1]), Mid, Top + 8.f, 40.f, Gold, .5f, 144.f);
+		const int32 Pick = Cup.Chooser();
+		const FString Prompt = Cup.Complete()
+			? CT_FMT("Hofmeisterschaft gewonnen · %s", "Courtyard Cup champions · %s", *Teams[Cup.Result].Name)
+			: Pick >= 0 ? CT_FMT("%s wählt die nächste Karte", "%s chooses the next map", *Teams[Pick].Name)
+			: FString(CT_UI("Remis · dieselbe Karte noch einmal", "Draw · replay the same map"));
+		Label(Prompt, Mid, Top + 55.f, 28.f, Cream, .5f, W - 44.f);
+		const auto Option = [&](const FKey& Key, const TCHAR* Text, float Left, float Span, bool bPrimary)
+		{
+			Fill(bPrimary ? Gold : DeepTeal, Left, Top + 99.f, Span, 54.f);
+			Label(Text, Left + Span * .5f, Top + 108.f, 30.f, bPrimary ? Solid : Cream, .5f, Span - 18.f);
+			Button(Key, Left, Top + 99.f, Span, 54.f);
+		};
+		const float Third = (W - 52.f) / 3.f;
+		if (Pick >= 0)
+		{
+			Option(EKeys::One, TEXT("1   Casa"), X + 16.f, Third, true);
+			Option(EKeys::Two, TEXT("2   Graz"), X + 26.f + Third, Third, true);
+		}
+		else Option(EKeys::F5, Cup.Complete() ? CT_UI("F5   Neue Hofmeisterschaft", "F5   New Courtyard Cup") : CT_UI("F5   Wiederholen", "F5   Replay"), X + 16.f, Third * 2.f + 10.f, true);
+		Option(EKeys::F2, CT_UI("F2   Menü", "F2   Menu"), X + W - 16.f - Third, Third, false);
+	}
+    else if (MissionNo > 0 && Room.State == FClawNet::Off)
     {
         const bool bStoryWin = Winner == 0;
         const TCHAR* Action = bStoryWin ? (MissionNo == FClawMission::Count ? CT_UI("Kapitelübersicht", "Chapter Overview") : CT_UI("Nächste Mission", "Next Mission")) :
@@ -2543,6 +2683,69 @@ void AClawHUD::DrawWinner()
         Label(FString::Printf(TEXT("%s   F5"), Action), NextX + 64.f, NextY + 14.f, 33.f, Solid, 0.f, 295.f);
         Button(EKeys::F5, NextX, NextY, 374.f, 64.f);
     }
+}
+
+void AClawHUD::DrawHome(float X, float Y)
+{
+	using namespace ClawHudUtil;
+	const int32 Page = FMath::Clamp(ResumePage, 1, FClawMission::Count);
+	const FString MissionTitle = Book.IsValidIndex(Page - 1) ? Book[Page - 1].Title : FString();
+	const FString Subtitle = FString::Printf(TEXT("Mission %02d   ·   %s"), Page, *MissionTitle);
+	const float Left = X + 36.f, Right = Left + 962.f;
+	Label(CT_UI("Spielen", "Play"), X + 138.f, Y + 58.f, 68.f, Cream);
+	auto Tile = [this](const FKey& Key, const TCHAR* Shortcut, EClawIcon Pic, const TCHAR* Caption,
+		float L, float T, float W, float Height)
+	{
+		const float Mid = T + Height * .5f;
+		Panel(L, T, W, Height, Srgb(19, 38, 63, .97f));
+		Badge(Pic, L + 48.f, Mid, 54.f);
+		Label(Caption, L + 94.f, Mid - 19.f, 34.f, Cream, 0.f, W - 184.f);
+		Fill(DeepTeal, L + W - 74.f, Mid - 22.f, 56.f, 44.f);
+		Label(Shortcut, L + W - 46.f, Mid - 16.f, 28.f, Teal, .5f);
+		Button(Key, L, T, W, Height);
+	};
+	Tile(EKeys::F1, TEXT("F1"), EClawIcon::Teams, CT_UI("Teams & Sprache", "Teams & Language"), X + 680.f, Y + 30.f, 460.f, 84.f);
+	Tile(EKeys::O, TEXT("O"), EClawIcon::Mouse, CT_UI("Optionen", "Options"), X + 1156.f, Y + 30.f, 304.f, 84.f);
+	Tile(EKeys::End, CT_UI("Ende", "End"), EClawIcon::Exit, CT_UI("Beenden", "Quit"), X + 1476.f, Y + 30.f, 300.f, 84.f);
+	if (bShieldWarning || !Problem.IsEmpty())
+	{
+		Panel(Left, Y + 155.f, 1704.f, 82.f, Alarm);
+		Badge(EClawIcon::Warning, Left + 46.f, Y + 196.f, 52.f);
+		if (bShieldWarning)
+			Label(CT_UI("Shields Up nicht bestätigt. Bitte Tailscale prüfen.", "Shields Up not confirmed. Please check Tailscale."),
+				Left + 92.f, Y + 164.f, 28.f, Cream);
+		Label(Problem, Left + 92.f, Y + (bShieldWarning ? 199.f : 178.f), 28.f, Cream, 0.f, 1590.f);
+	}
+	else
+	{
+		Label(CT_UI("Allein spielen", "Solo"), Left, Y + 183.f, 40.f, Cream);
+		Label(CT_UI("Zusammen spielen", "Play together"), Right, Y + 183.f, 40.f, Cream);
+	}
+	Panel(Left, Y + 250.f, 920.f, 406.f, DeepTeal);
+	if (!DrawChapterArt((Page - 1) / FClawMission::PerChapter, Left + 8.f, Y + 258.f, 904.f, 226.f))
+		Crest(Left + 460.f, Y + 371.f, 100.f);
+	Fill(Gold, Left + 8.f, Y + 484.f, 904.f, 164.f);
+	Badge(EClawIcon::Play, Left + 86.f, Y + 566.f, 90.f);
+	Label(ResumePage > 0 ? CT_UI("Fortsetzen", "Continue") : CT_UI("Erste Partie", "First match"),
+		Left + 156.f, Y + 501.f, 64.f, Solid, 0.f, 550.f);
+	Label(Subtitle, Left + 160.f, Y + 580.f, 32.f, Solid, 0.f, 564.f);
+	Label(TEXT("P / Enter"), Left + 888.f, Y + 549.f, 28.f, Solid, 1.f);
+	Button(EKeys::P, Left, Y + 250.f, 920.f, 406.f);
+	Tile(EKeys::F3, TEXT("F3"), EClawIcon::Book, CT_UI("Kampagne", "Campaign"), Left, Y + 676.f, 920.f, 102.f);
+	Tile(EKeys::G, TEXT("G"), EClawIcon::Target, CT_UI("Schießstand", "Practice range"), Left, Y + 798.f, 450.f, 102.f);
+	Tile(EKeys::J, TEXT("J"), EClawIcon::Clock, CT_UI("Wochenwurf", "Weekly shot"), Left + 470.f, Y + 798.f, 450.f, 102.f);
+	Tile(EKeys::F2, TEXT("F2"), EClawIcon::Map, CT_UI("Freies Spiel einrichten", "Custom match"), Right, Y + 250.f, 742.f, 118.f);
+	Tile(EKeys::L, TEXT("L"), EClawIcon::Rules, CT_UI("Lokalrunde in der Hafenkneipe", "Harbor pub round"), Right, Y + 388.f, 742.f, 118.f);
+	Tile(EKeys::H, TEXT("H"), EClawIcon::Trophy, CT_UI("Hofmeisterschaft", "Courtyard Cup"), Right, Y + 526.f, 742.f, 118.f);
+	Label(CT_UI("Online mit Einladung", "Online by invitation"), Right, Y + 684.f, 40.f, Cream);
+	Tile(EKeys::F7, TEXT("F7"), EClawIcon::Globe, CT_UI("Hosten", "Host"), Right, Y + 798.f, 361.f, 102.f);
+	Tile(EKeys::F8, TEXT("F8"), EClawIcon::Invite, CT_UI("Beitreten", "Join"), Right + 381.f, Y + 798.f, 361.f, 102.f);
+	Fill(DeepTeal, Left, Y + 946.f, 1704.f, 3.f);
+	Label(CT_UI("Esc   ·   Zum geladenen Match", "Esc   ·   Play loaded match"), Left, Y + 988.f, 28.f, Cream);
+	Button(EKeys::Escape, Left, Y + 966.f, 486.f, 76.f);
+	Tile(EKeys::R, TEXT("R"), EClawIcon::Bolt, CT_UI("Kurz · 60 LP / 30 s", "Quick · 60 HP / 30 s"), Left + 504.f, Y + 966.f, 416.f, 76.f);
+	if (bMusicAvailable) Tile(EKeys::M, TEXT("M"), EClawIcon::Music, bMusicOn ? CT_UI("Musik an", "Music on") : CT_UI("Musik aus", "Music off"), Right, Y + 966.f, 361.f, 76.f);
+	Tile(EKeys::U, TEXT("U"), EClawIcon::Save, bUpdaterOpen ? TEXT("Alt+Tab") : TEXT("Updates"), Right + 381.f, Y + 966.f, 361.f, 76.f);
 }
 
 void AClawHUD::DrawSetup()
@@ -2579,7 +2782,15 @@ void AClawHUD::DrawSetup()
 	}();
 	const FString Edition = LocalRelease.IsEmpty() ? Version : (Version.IsEmpty() ? LocalRelease : Version + TEXT("  ·  ") + LocalRelease);
 	Label(Edition, BrandEnd + 34.f, Base + 29.f, 26.f, Cream, 0.f, X + 588.f - BrandEnd - 34.f);
-	Label(CT_UI("Spiel erstellen", "Create Game"), BrandX - 2.f, Base + 58.f, 72.f, Cream, 0.f, ColW - 140.f);
+	if (Setup.bHome)
+	{
+		bShieldInSetup = bShieldWarning;
+		DrawHome(X, Base);
+		return;
+	}
+	Label(CT_UI("Spiel erstellen", "Create Game"), BrandX - 2.f, Base + 58.f, 65.f, Cream, 0.f, 405.f);
+	Badge(EClawIcon::Home, X + 570.f, Base + 89.f, 54.f);
+	Button(EKeys::Home, X + 536.f, Base + 54.f, 68.f, 70.f);
 
 	bShieldInSetup = bShieldWarning;
 	// Give solo play one unambiguous entry without overwriting the free match underneath. It stays beside a warning.
@@ -2940,8 +3151,15 @@ void AClawHUD::DrawSetup()
 void AClawHUD::DrawGuide()
 {
 	using namespace ClawHudUtil;
+	if (Cup.bActive && bOver && !bSetup && Room.State == FClawNet::Off) return; // DrawWinner owns these buttons.
 	struct FHint { const TCHAR* Key; const TCHAR* Action; };
-	const FHint Play[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")}, {TEXT("Q"), CT_UI("Zielen", "Aim")},
+	const FString FireMode = GetStr(Frame, TEXT("trigger"));
+	const bool bHold = FireMode == TEXT("hold"), bMark = FireMode == TEXT("mark"), bJetReady = FireMode == TEXT("thrust");
+	const FHint Fire = {bHold ? CT_UI("Maus links halten", "Hold left mouse") : CT_UI("Maus links", "Left mouse"),
+		bHold ? CT_UI("Kraft aufbauen", "Build power") : bMark ? CT_UI("Ziel setzen", "Set target")
+		: FireMode == TEXT("arm") ? CT_UI("Jet anlegen", "Ready jet") : FireMode == TEXT("launch") ? CT_UI("Jet starten", "Launch jet")
+		: CT_UI("Auslösen", "Use")};
+	const FHint Play[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, Fire, {TEXT("Q"), CT_UI("Zielen", "Aim")},
 		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("Esc / M3"), TEXT("Pause")}, {CT_UI("F2 / Ende", "F2 / End"), CT_UI("Men\u00FC", "Menu")}};
 	// The last hint only counts where the switch exists, see MenuCount.
 	const FHint Menu[] = {{CT_UI("Hoch / Runter", "Up / Down"), CT_UI("Gruppe", "Group")}, {CT_UI("Links / Rechts", "Left / Right"), CT_UI("Waffe", "Weapon")}, {CT_UI("Mausrad", "Mouse wheel"), CT_UI("Bl\u00E4ttern", "Browse")},
@@ -2955,9 +3173,9 @@ void AClawHUD::DrawGuide()
 		{TEXT("Esc"), Setup.bFresh ? CT_UI("Geladenes Match spielen", "Play loaded match") : CT_UI("Zur\u00FCck zum Match", "Back to match")}, {TEXT("F3"), CT_UI("Kampagne", "Campaign")},
 		{TEXT("F1"), CT_UI("Team anpassen", "Customize team")}, {TEXT("O"), CT_UI("Optionen", "Settings")}, {TEXT("F7"), CT_UI("Online hosten", "Host online")},
 		{TEXT("F8"), CT_UI("Online beitreten", "Join online")}, {CT_UI("Ende", "End"), CT_UI("Spiel beenden", "Quit game")}};
-	const FHint NetPlay[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")}, {TEXT("Q"), CT_UI("Zielen", "Aim")},
+	const FHint NetPlay[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, Fire, {TEXT("Q"), CT_UI("Zielen", "Aim")},
 		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, {TEXT("F10"), CT_UI("Verlassen", "Leave")}};
-	const FHint NetWatch[] = {{TEXT("O"), CT_UI("Einstellungen", "Settings")}, {TEXT("F10"), CT_UI("Raum verlassen", "Leave room")}};
+	const FHint NetWatch[] = {{CT_UI("Mausrad", "Mouse wheel"), CT_UI("Zoomen", "Zoom")}, {TEXT("O"), CT_UI("Einstellungen", "Settings")}, {TEXT("F10"), CT_UI("Raum verlassen", "Leave room")}};
 	// After the attack only these keys still matter. Piloted weapons have rows of their own below.
 	const FHint Flee[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Zug beenden", "End turn")},
 		{TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Esc / M3"), TEXT("Pause")}};
@@ -2980,26 +3198,27 @@ void AClawHUD::DrawGuide()
 	const bool bJet = bOwn && GetNum(Frame, TEXT("jetMax")) > 0.f;
 	// Between two turns there is nothing left to steer.
 	const bool bSettle = !bWatch && !bSetup && !bOver && !bArsenal && !bVac && Phase == TEXT("settle");
-	const bool bSight = !AimPress.IsEmpty(), bLoad = bSight && bCharging;
-	const bool bHold = AimPress == TEXT("hold"), bMark = AimPress == TEXT("mark");
+	const bool bSight = !AimPress.IsEmpty(), bLoad = bCharging;
 	const FHint Leave = bNet ? FHint{TEXT("F10"), CT_UI("Verlassen", "Leave")} : FHint{TEXT("Esc / M3"), TEXT("Pause")};
-	const FHint Walk[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("Maus links halten", "Hold left mouse"), CT_UI("Feuern", "Fire")},
+	const FHint Walk[] = {{TEXT("WASD"), CT_UI("Bewegen", "Move")}, {CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, Fire,
 		{TEXT("Q"), CT_UI("Zielen", "Aim")}, {TEXT("E"), CT_UI("\u00DCbersicht", "Overview")}, {TEXT("Tab"), TEXT("Arsenal")}, Leave};
 	const FHint Sight[] = {{CT_UI("Maus", "Mouse"), CT_UI("Zielen", "Aim")}, {CT_UI("Umschalt", "Shift"), CT_UI("Fein zielen", "Fine aim")},
-		{bHold ? CT_UI("Maus links halten", "Hold left mouse") : CT_UI("Maus links", "Left mouse"),
-			bHold ? CT_UI("Kraft aufbauen", "Build power") : bMark ? CT_UI("Ziel setzen", "Set target") : CT_UI("Ausl\u00F6sen", "Use")},
+		Fire,
 		{CT_UI("Leertaste", "Space"), CT_UI("Springen", "Jump")}, {CT_UI("Q loslassen", "Release Q"), CT_UI("Umsehen", "Look around")}, Leave};
 	// A full charge goes off by itself, see _control in sim.js.
 	const FHint Load[] = {{CT_UI("Maus links loslassen", "Release left mouse"), CT_UI("Feuern", "Fire")}, {CT_UI("Volle Kraft", "Full power"), CT_UI("Feuert von selbst", "Fires by itself")},
 		{CT_UI("R\u00FCcktaste", "Backspace"), CT_UI("Abbrechen", "Cancel")}, Leave};
 	const FHint Fly[] = {{TEXT("W / S"), CT_UI("Schub", "Thrust")}, {TEXT("A / D"), CT_UI("Drehen", "Turn")}, {CT_UI("Leertaste", "Space"), CT_UI("Steigen", "Ascend")}, Leave};
+	const FHint Launch[] = {{CT_UI("Leertaste", "Space"), CT_UI("Abheben", "Take off")},
+		{bSight ? CT_UI("Q loslassen", "Release Q") : TEXT("W / S"), bSight ? CT_UI("Umsehen", "Look around") : CT_UI("Schub", "Thrust")},
+		{CT_UI("Rücktaste", "Backspace"), CT_UI("Jet ablegen", "Remove jet")}, Leave};
 	// On the yarn the same keys climb, swing and let go. The hook only moves on while free throws are left.
 	const FHint Rope[] = {{TEXT("W / S"), CT_UI("Klettern", "Climb")}, {TEXT("A / D"), CT_UI("Schwingen", "Swing")}, {CT_UI("Leertaste", "Space"), CT_UI("Loslassen", "Let go")}, Leave,
 		{CT_UI("Maus links", "Left mouse"), CT_UI("Umh\u00E4ngen", "Re-hook")}};
 	const bool bRope = bPlay && !bLoad && GetFlag(Frame, TEXT("roped"), false);
 	const SIZE_T RopeCount = UE_ARRAY_COUNT(Rope) - (GetNum(Frame, TEXT("hooks")) > 0.f ? 0u : 1u);
-	const FHint* const Own = bJet ? Fly : bLoad ? Load : bSight ? Sight : Walk;
-	const SIZE_T OwnCount = bJet ? UE_ARRAY_COUNT(Fly) : bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
+	const FHint* const Own = bJet ? Fly : bJetReady ? Launch : bLoad ? Load : bSight ? Sight : Walk;
+	const SIZE_T OwnCount = bJet ? UE_ARRAY_COUNT(Fly) : bJetReady ? UE_ARRAY_COUNT(Launch) : bLoad ? UE_ARRAY_COUNT(Load) : bSight ? UE_ARRAY_COUNT(Sight) : UE_ARRAY_COUNT(Walk);
 	// Without a target weapon the first hint is left out.
 	const FHint Survey[] = {{CT_UI("Maus links", "Left mouse"), CT_UI("Ziel setzen", "Set target")}, {TEXT("WASD"), CT_UI("Karte verschieben", "Pan map")},
 		{CT_UI("Mausrad", "Mouse wheel"), CT_UI("Zoomen", "Zoom")}, {TEXT("T"), CT_UI("Karte schlie\u00DFen", "Close map")}};
@@ -3056,7 +3275,7 @@ void AClawHUD::DrawGuide()
 		Label(Hints[i].Action, X + KeyW[i] + 7.f, Y + 8.f, Size, Cream);
 		static const FKey ConfigKeys[] = {EKeys::Down,EKeys::Enter,EKeys::Escape,EKeys::F3,EKeys::F1,EKeys::O,EKeys::F7,EKeys::F8,EKeys::End};
 		static const FKey FinishKeys[] = {EKeys::F2,EKeys::F3,EKeys::F5,EKeys::Escape,EKeys::End};
-		static const FKey WatchKeys[] = {EKeys::O,EKeys::F10};
+		static const FKey WatchKeys[] = {EKeys::MouseScrollDown,EKeys::O,EKeys::F10};
 		static_assert(UE_ARRAY_COUNT(ConfigKeys)==UE_ARRAY_COUNT(Config) && UE_ARRAY_COUNT(FinishKeys)==UE_ARRAY_COUNT(Finish)
 			&& UE_ARRAY_COUNT(WatchKeys)==UE_ARRAY_COUNT(NetWatch));
 		if (Hints == Config || Hints == Finish || Hints == NetWatch)
@@ -3090,7 +3309,9 @@ void AClawHUD::DrawMouse()
 	Disc(X + 92.f, Y + 64.f, 46.f, Solid);
 	Ring(X + 92.f, Y + 64.f, 46.f, Gold, 4.f);
 	Badge(EClawIcon::Mouse, X + 92.f, Y + 64.f, 68.f);
-	Label(CT_UI("Einstellungen", "Settings"), X + 160.f, Y + 35.f, 56.f, Cream, 0.f, W - 550.f);
+	Label(CT_UI("Einstellungen", "Settings"), X + 160.f, Y + 15.f, 52.f, Cream, 0.f, W - 550.f);
+	Label(CT_UI("Hauptmenü   ·   F1 Stimmensprache   ·   2× F1 Grafik", "Main menu   ·   F1 Voice language   ·   F1 twice for graphics"),
+		X + 160.f, Y + 77.f, 24.f, Gold, 0.f, W - 550.f);
 	// The next language is always readable, even when the current UI is unfamiliar.
 	const float LangX=X+W-366.f, LangY=Y+25.f;
 	Fill(Gold, LangX, LangY, 326.f, 78.f);

@@ -867,6 +867,38 @@
     s.activeCat()?.swapRound===s.turn.round?SWAP_SPENT:'';
   CT.freeHooks=cat=>cat && !cat.grounded && cat.ropeHooks>0?Math.max(0,5-cat.ropeHooks):0;
 
+  // A courtyard can face a wall even when the point itself is perfectly playable.
+  // Prefer a lane with room for the boom behind the cat. Never consult opponents,
+  // crates, team colours or random numbers. The barrel and the first view agree.
+  function faceLane(s) {
+    const c=s.activeCat(),level=s.level.id??s.cfg.level;
+    if(!c||s.cfg.mission!=null||s.cfg.layout||s.cfg.mode!=='classic'||
+       !['casa','hdorf','tankstelle','b54','harbor','lounge'].includes(level))return;
+    const eye=[c.x,c.y+5,c.z],surface=CT.aimSurface(s);
+    const open=(a,back=false)=>{
+      const dx=Math.cos(a),dz=Math.sin(a),limit=back?132:490;
+      for(let d=12;d<limit;d+=10){
+        const x=eye[0]+dx*d,y=eye[1]+(back ? .22 : .025)*d,z=eye[2]+dz*d;
+        if(surface.sphereHit(x,y,z,5)||!back&&(x<0||x>s.level.width||z<0||z>s.level.depth))return d;
+      }
+      return limit;
+    };
+    const yaw=c.yaw;
+    // The model settles a few units between its spawn and the first aim.
+    const blocked=yaw=>[c.y,c.y-4].some(y=>CT.castHint(surface,{...c,y,yaw},'yarnRocket')==='blocked');
+    if(!blocked(c.yaw)&&(level==='harbor'||(open(yaw)>285&&open(yaw+Math.PI)>112&&Math.min(open(yaw-.18),open(yaw+.18))>90)))return;
+    let best=-Infinity;
+    for(let i=-8;i<=8;i++){
+      const a=yaw+i*Math.PI/12;
+      // At a dead end a long lane behind the team may face the edge of the
+      // map. Reward safe exits towards the middle over aiming out of play.
+      const lane=open(a),inwards=Math.cos(a-Math.atan2(s.level.depth/2-c.z,s.level.width/2-c.x));
+      const score=Math.min(lane,330)+.25*(open(a-.33)+open(a+.33))+open(a+Math.PI)
+        +220*inwards-12*Math.abs(i)-(lane<110?360:0)-(blocked(a)?1200:0);
+      if(score>best){best=score;c.yaw=Math.atan2(Math.sin(a),Math.cos(a));}
+    }
+  }
+
   class Sim {
     /* cfg: { level, seed, teams:[{name,color,cpu,owner,cats:[names],ammo?}], catsPerTeam, hp, turnTime, retreat,
      *        suddenDeath, scheme, ammo (overrides scheme), crateRate } */
@@ -875,6 +907,7 @@
       cfg = this.cfg;
       const scheme = SCHEMES[cfg.scheme] || SCHEMES.standard;
       this.scheme = scheme;
+      this.precisionWeapon = cfg.mode==='precision' ? CT.MISSIONS?.[cfg.mission]?.precisionWeapon : undefined;
       this.crateRate = cfg.crateRate !== undefined ? cfg.crateRate : scheme.crateRate;
       const count=cfg.cratesPerRound;
       this.cratesPerRound=Number.isInteger(count)&&count>=0 ? Math.min(4,count) :
@@ -911,6 +944,7 @@
       CT.Coaster?.init(this);
       this.bill=null;
       this._nextTurn();
+      faceLane(this);
     }
     emit(e) {
       if(this.cfg.mode==='trick' && e.weapon==='yarnRocket'){
@@ -2202,7 +2236,7 @@
       T.charging = false; this._lastFireT = this.time;
       // These effects can score after the caster's turn. A separate serial
       // identifies each attack without changing physics IDs or the RNG.
-      const attack=(id==='bigPaw'||id==='mouseTrap'||id==='litter')
+      const attack=(id==='bigPaw'||id==='mouseTrap'||id==='litter'||id===this.precisionWeapon)
         ? {id:++this.attackSeq,sourceId:cat.id,weapon:id} : undefined;
       const launch=this._launch(cat,id,T.target), {a,x:sx,y:sy,z:sz}=launch, f=fwd(cat.yaw);
       const free=(dx,dy,dz,r)=>freeSpot(shotSurface(this),cat,dx,dy,dz,r);
@@ -2396,11 +2430,19 @@
       this.explode(x,y,z,...W.clawShotgun.boom,cat.id,undefined,'clawShotgun',undefined,undefined,hit);
     }
 
+    // The rocket lesson follows one attack through blasts, falls and water.
+    // Later precision missions keep their original turn-based scoring.
+    _countsForPrecision(c,sourceId,attack) {
+      if(this.cfg.mode!=='precision'||c.team===0)return false;
+      if(!this.precisionWeapon)return this.turn.team===0;
+      return attack?.weapon===this.precisionWeapon && attack.sourceId===sourceId && this.catById(sourceId)?.team===0;
+    }
+
     damage(c, amt, sourceId, passive=false, attack, fall=false) {
       if (!c.alive || c.hp<=0 || amt <= 0) return;
       if (!fall) amt*=CT.boost.of(this,sourceId);
       if (c.box) { c.box=false; this.emit({e:'msg',text:'Schaden abgefangen!'}); return; }
-      if (this.cfg.mode==='precision' && this.turn.team===0 && c.team!==0) this.arena.damage+=Math.min(c.hp,amt);
+      if (this._countsForPrecision(c,sourceId,attack)) this.arena.damage+=Math.min(c.hp,amt);
       c.jumpAt = c.edgeAt = undefined;
       if (amt>=c.hp && this.openingGuard(c)) {
         amt=Math.max(0,c.hp-1);
@@ -2538,7 +2580,7 @@
       if(CT.Arcade?.respawn(this,c))return;
       const turn=this.turn;
       if(c.rope)this._ropeOff(c);
-      if(!tide && this.cfg.mode==='precision' && turn.team===0 && c.team!==0)this.arena.damage+=c.hp;
+      if(!tide && this._countsForPrecision(c,c.knockSource,c.knockAttack))this.arena.damage+=c.hp;
       c.alive=false;c.hp=0;c.state='drown';c.digT=0;
       this.exchange=null;
       const background=this.time<this.splashVoiceUntil;
@@ -2860,7 +2902,9 @@
       if(boost){
         this.turn.boost=boost;what=CT.boost.names[boost];
       }else if(!pool.length){
-        const heal=o.type==='health'?25:15;
+        let heal=o.type==='health'?25:15;
+        // In the opening lesson both medkits and empty supply pools stop at starting HP.
+        if(this.cfg.mission===0)heal=Math.min(heal,Math.max(0,this.cfg.hp-c.hp));
         if(o.type==='health'){c.ice=0;c.dizzy=0;c.scaredT=0;}
         c.hp+=heal;what='+'+heal+' LP';
       }else{

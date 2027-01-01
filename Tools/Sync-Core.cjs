@@ -54,7 +54,7 @@ const modules=files.map(name=>{
  let source=fs.readFileSync(path.join(src,name+'.js'));
  if(name==='game/mesher')source=Buffer.from(applyPatch(toLf(source),loadPatch(path.join(__dirname,'mesher.balance.json'))));
  // Unreal consumes individual matrices. Reserve four more slots for the movable eyelids.
- if(['art/art','game/sim','game/rules','game/ai','game/view','game/toyart','game/scenery','game/signatures','game/dioramas','game/worldlife'].includes(name)){
+ if(['art/art','game/sim','game/rules','game/ai','game/view','game/toyart','game/scenery','game/signatures','game/dioramas','game/worldlife','game/campaign'].includes(name)){
    const crlf=source.includes('\r\n');
    source=Buffer.from(applyPatch(toLf(source),loadPatch(path.join(__dirname,path.basename(name)+'.balance.json'))));
    // worldlife ships with CRLF and keeps it, so the diff stays at the patched lines.
@@ -169,5 +169,5 @@ for (const {name,source,out} of modules) {
  require('node:assert/strict').ok(same,name+' changed'+(name===patchedName?' (expected web source + Aftermath.patch.json)':''));
 }
 const verb=check?'verified':'copied';
-console.log((files.length-14)+' original Clawtillery modules, 7 gameplay modules, 3 scenic modules and 3 UE portrait modules '+verb+'; '+patchedName+' '+verb+' with '+patch.length+' UE changes'
+console.log((files.length-15)+' original Clawtillery modules, 8 gameplay modules, 3 scenic modules and 3 UE portrait modules '+verb+'; '+patchedName+' '+verb+' with '+patch.length+' UE changes'
  +(alreadyPatched?' (web source was already patched, validated by undo and reapply)':''));

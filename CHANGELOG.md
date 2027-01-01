@@ -6,6 +6,14 @@ Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neu
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
+## In Arbeit · lokaler Windows-Test
+
+- Die Startseite bündelt Kampagne, Schießstand, Wochenwurf, Hofmeisterschaft und Online-Einladungen.
+- Mission 1 beginnt mit einem sichtbaren Gegner und einer Kraftmarke. Mission 2 zählt Schaden durch die Wollrakete. Die Briefings unterscheiden Sololäufe und Bosse.
+- Klick nach dem Scrollen übernimmt die Auswahl im Arsenal. Jet und Waffenhilfe zeigen die nächste Aktion.
+- Die Kamera sucht auf engen Karten eine freie Richtung. Bei ruhiger Kamera bleiben Kistenabwürfe auf der Karte sichtbar. Kleinere Namensschilder lassen am Bildrand mehr Platz.
+- Zuschauer können lokal zoomen. Die Lobby erklärt Reservierung und Rückkehr. Die ausgeschaltete Killcam gibt ihren Puffer frei. Beim Beenden wartet das Spiel begrenzt auf laufende Speichervorgänge.
+
 ## 31. Dezember 2026
 
 ### [v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251) · Killcam, größere Karten und Rückstoß

@@ -90,6 +90,11 @@ namespace ClawLobbyUi
 	// Deadlines in seconds: JOIN, SETUP and REJOIN in runtime/Room.cjs. The first two only count until the room reports its own.
 	constexpr int32 JoinLimit = 45, OpenLimit = 120, RejoinLimit = 45;
 
+	static bool WatchWheel(const FClawNet& Room, bool bFocused, bool bBlocked)
+	{
+		return Room.State == FClawNet::Play && !Room.bMine && bFocused && !bBlocked && !Room.bAskLeave;
+	}
+
 	// What the room reports has no clock and no history, so the screen keeps its own short memory.
 	// There is one local player per process. Every new room starts with an empty memory.
 	struct FRoomMemo
@@ -469,7 +474,15 @@ bool FClawLobbyFeedbackTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("An unknown answer is unchanged"), WithAdvice(Other, true) == Other);
 
 	FClawNet Table;
+	Table.State = FClawNet::Play;
+	TestTrue(TEXT("A spectator controls the local lens"), WatchWheel(Table, true, false));
+	TestFalse(TEXT("No zoom over options"), WatchWheel(Table, true, true));
+	TestFalse(TEXT("No zoom when unfocused"), WatchWheel(Table, false, false));
+	Table.bMine = true;
+	TestFalse(TEXT("The active player's wheel goes through CaptureKeys only"), WatchWheel(Table, true, false));
+	Table.bMine = false;
 	Table.State = FClawNet::Lobby;
+	TestFalse(TEXT("No zoom in the lobby"), WatchWheel(Table, true, false));
 	Table.bHost = true;
 	Table.Players = 4;
 	Table.Names = {TEXT("Rot"), TEXT("Blau"), TEXT("Gelb"), FString()};
@@ -1050,6 +1063,18 @@ void AClawController::TickOnline(float DeltaSeconds)
 		ReleaseKeys();
 	}
 	else if (bControl) { CaptureKeys(); }
+	if (ClawLobbyUi::WatchWheel(Room, bFocused, bConsumed || bMouseKeys) && Events.Num() < 48)
+	{
+		// A wheel notch captured while watching must never become an arsenal or aiming input on a turn change.
+		// Watch has a visible pointer. Its menu delivers wheel notches through Pressed() as well.
+		const int32 Wheel = int32(Pressed(EKeys::MouseScrollUp)) - int32(Pressed(EKeys::MouseScrollDown));
+		if (Wheel)
+		{
+			const auto Event = MakeShared<FJsonObject>();
+			Event->SetNumberField(TEXT("watchWheel"), Wheel);
+			Events.Add(MakeShared<FJsonValueObject>(Event));
+		}
+	}
 	// During a reconnect Online.hearing still measures the current line.
 	// No new dialogue is sent on hold. Let the line finish with its own deadline.
 	ShowRoom();
@@ -1611,7 +1636,7 @@ void AClawHUD::DrawLobby()
 	EClawIcon StatusIcon = EClawIcon::Bolt;
 	if (bCut)
 	{
-		Status = CT_FMT("Bitte das Spiel offen lassen, die R\u00FCckkehr l\u00E4uft automatisch. Noch etwa %d Sekunden.", "Please keep the game open, rejoining is automatic. About %d seconds left.", FMath::Max(0, RejoinLimit - Elapsed()));
+		Status = CT_UI("Lass das Spiel offen. Es versucht automatisch, dich wieder zu verbinden.", "Keep the game open. It will try to reconnect automatically.");
 		StatusIcon = EClawIcon::Warning;
 	}
 	else if (Status.IsEmpty())

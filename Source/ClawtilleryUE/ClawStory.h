@@ -15,4 +15,5 @@ struct FClawMission
 	FString Chapter;
 	FString Aim;
 	FString Facts;
+	bool bBoss = false;
 };

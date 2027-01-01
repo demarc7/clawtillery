@@ -1,6 +1,6 @@
 'use strict';
 // Face acting on top of the original cat rigs. The core poses every node first. This layer adds
-// to ears, eyes, pupils, whiskers and lips only while the nodes are collected for Unreal, then
+// to ears, eyes, pupils, whiskers, lips and tails only while the nodes are collected for Unreal, then
 // puts the exact core values back. Nothing accumulates and the core never sees it.
 // The jaw is never touched, so a measured closure stays closed.
 // The breeds are shaped here as well, see SHAPES. Each rig gets its skin once, before it is drawn.
@@ -402,10 +402,34 @@ function wear({at:pose,talk,suit},{nodes,rest,jaw,voice},keep) {
   const tilt=voice?.on>0&&jaw.visible?0:at[15]*(1-talk);
   lips[0]=push(lips[0],tilt,-.16,.16);
 }
+// One short reflex in the recorded pose. The ear nearest the blast folds first.
+// The tip of a long tail follows the base four ticks later. A bobtail has only the base.
+const flinch=t=>ease(0,.067,t)*(1-ease(.095,.26,t));
+function recoil({age,force,side},nodes,keep) {
+  if(age>=.48||force<.7)return;
+  for(const s of [1,-1]){
+    const key=s>0?'L':'R',t=age-(s===side?0:2*TICK);
+    const snap=force*flinch(t),spring=force*flinch(t-.135);
+    const ear=keep(nodes['ear'+key].rot),cross=nodes['xEye'+key];
+    ear[1]+=s*(.31*snap-.13*spring);
+    ear[0]-=s*.18*spring;
+    if(cross?.visible)keep(cross.scale)[1]*=1-.36*snap+.13*spring;
+  }
+  keep(nodes.whiskers.scale)[1]*=1+.18*force*flinch(age);
+  for(let i=0;i<=4;i++){
+    const segment=i?nodes['tail'+i]:nodes.tail;
+    if(!segment)break;
+    const t=age-i*TICK,puff=force*flinch(t),flick=puff-.4*force*flinch(t-.14);
+    const rot=keep(segment.rot);
+    rot[0]+=side*(i?.075:.28)*flick;
+    rot[2]-=(i?.09:.26)*flick;
+    if(!i){const scale=keep(segment.scale);scale[1]*=1+.15*puff;scale[2]*=1+.15*puff;}
+  }
+}
 class Acting {
   constructor() {this.faces=new WeakMap();}
   // Runs collect while the acted faces are on the rigs and returns its result.
-  draw(view,events,steps,collect) {
+  draw(view,events,steps,collect,recording=false) {
     const saved=[],keep=list=>{saved.push([list,list.slice()]);return list;};
     const seen=[],show=(n,on)=>{if(n){seen.push([n,n.visible]);n.visible=on;}};
     const {cats,turn}=view.state;
@@ -426,6 +450,7 @@ class Acting {
         advance(face,rig,c,turn,events,steps);
         recover(c,rig,face.over,view.clock,keep,show);
         wear(face,rig,keep);
+        if(recording&&face.hit)recoil(face.hit,rig.nodes,keep);
       }
       return collect();
     } finally {

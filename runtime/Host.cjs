@@ -4,6 +4,7 @@ const {Drama}=require('./Drama.cjs');
 const {Scene}=require('./Scene.cjs');
 const {Match}=require('./Match.cjs');
 const {Killcam}=require('./Killcam.cjs');
+const Range=require('./Range.cjs');
 require('./core/campaign.js');
 const readline=require('node:readline');
 
@@ -33,6 +34,15 @@ function withSpeech(speech,draw) {
 
 const CHAPTERS=['Zaunkrieg','Ebbe','Kaltfront','Die feine Gesellschaft'];
 const RIVALS=['Mistkübel-Banditen','Hafenkater','Frostpfoten-Syndikat','Samthalsband'];
+// The first rocket of Zaungäste reaches the rival after 54 charge ticks at the original angle.
+const OPENING_POWER=54/(60*CT.CHARGE_SECONDS);
+const AIM_AGAIN='Q + Umschalt zum Feinzielen. R höher, F tiefer.';
+
+function triggerMode(turn) {
+  const info=CT.WEAPONS[turn.weapon];
+  if(info?.kind==='target'||(info?.needsTarget&&!turn.target))return 'mark';
+  return info?.kind==='power'?'hold':'tap';
+}
 
 // The request counts missions from 1, the original simulation from 0. -1 is a free match.
 function missionIndex(story) {
@@ -53,12 +63,18 @@ function missionAim(m) {
     boss:`${m.boss}${rounds} besiegen`,
     race:`In ${m.limit} Sekunden ${m.route?'über alle Wegpunkte zum Baum':'zum Baum in der Mitte'}`,
     crown:m.limit===1?'Einen eigenen Zug in der Mitte beenden':`${m.limit} eigene Züge in der Mitte beenden`,
-    precision:`In 3 Zügen mindestens ${m.limit} Schaden anrichten`
+    precision:m.precisionWeapon==='yarnRocket'?`Mit der Wollrakete ${m.limit} Schaden in 3 Zügen`:`In 3 Zügen mindestens ${m.limit} Schaden anrichten`
   }[m.goal];
 }
 function missionBook() {
   return CT.MISSIONS.map((m,i)=>({title:m.title,story:m.story,chapter:CHAPTERS[Math.floor(i/8)],aim:missionAim(m),
-    facts:`Katzen pro Team: ${m.cats} · Gegner: ${['leicht','mittel','schwer'][m.cpu-1]}`}));
+    facts:missionFacts(m),boss:m.goal==='boss'}));
+}
+function missionFacts(m) {
+  if(m.goal==='race')return `Eine Katze gegen die Uhr · ${m.limit} Sekunden`;
+  const skill=['leicht','mittel','schwer'][m.cpu-1];
+  if(m.goal==='boss')return `${m.cats} Katzen gegen ${m.boss} · ${skill}`;
+  return `Katzen pro Team: ${m.cats} · Gegner: ${skill}`;
 }
 function missionState(i,{arena},{cats,turn},shape=16/9) {
   const m=CT.MISSIONS[i],a=arena||{},points=[...(a.points||[])],damage=a.damage||0,turns=a.turns||0,stage=a.stage||0;
@@ -71,7 +87,9 @@ function missionState(i,{arena},{cats,turn},shape=16/9) {
     boss:[boss?`${m.boss}: ${Math.ceil(boss.hp)} LP${rounds}`:`${m.boss} besiegt`],
     race:[`Etappe ${Math.min(stage+1,legs)} von ${legs}`,turn?.phase==='over'&&turn.winner===0?1:stage/legs],
     crown:[`${held} von ${m.limit} ${m.limit===1?'Zug':'Zügen'} gehalten`,held/m.limit],
-    precision:[`${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
+    precision:[m.precisionWeapon==='yarnRocket'?
+      `Wollrakete ${Math.floor(damage)}/${m.limit} · Zug ${Math.min(turn?.round||1,3)} von 3`:
+      `${Math.floor(damage)} von ${m.limit} Schaden · Züge ${turns} von 3`,damage/m.limit]
   }[m.goal];
   // The goal sits on top of the tree. Whoever stands below it is inside the ring of the map and sees nothing happen.
   const me=cats.find(c=>c.id===turn?.catId),low=(m.goal==='race'||m.goal==='crown')&&a.goal&&me?.team===0&&turn.phase==='aim'&&
@@ -142,6 +160,7 @@ const MENU_ROWS=[
 const MENU_SLOTS=new Map(MENU_ROWS.flatMap(({ids},row)=>ids.map((id,col)=>[id,{row,col}])));
 const MENU_MOVES=new Map([['Left',-1],['Right',1],['Up',-1],['Down',1]]);
 const MENU_TRAVEL={x:50,y:44},MENU_EDGE=.01;
+const menuLines=rows=>rows.flatMap((ids,i)=>ids.length?[i]:[]);
 // The switch "Bereit / Alle" sits above the grid. The pointer has to push this far (in rows) beyond the upper
 // edge to reach it, so a small overshoot still ends on a weapon.
 const MENU_FILTER='f',MENU_LIFT={on:.35,most:.7};
@@ -307,8 +326,14 @@ class Host {
     // lift is how far the pointer has left the grid towards the switch.
     this.menuAll=false;this.menuTurn=null;this.lift=0;this.introTips={};
   }
-  init({voice,story,storyCrew,hotseat=false,faceProbe,familyOnly=false,mixVoices=false,onlyMyLanguage=false,tipsy=false,...config}={},quality='ultra') {
+  init({voice,story,storyCrew,hotseat=false,faceProbe,familyOnly=false,mixVoices=false,onlyMyLanguage=false,tipsy=false,range,rangeCode,rangeRetry,...config}={},quality='ultra') {
     const index=missionIndex(story);
+    let drill=null;
+    if(range&&index<0){
+      const prior=rangeRetry&&this.range?Range.status(this.range,this.match.sim):null;
+      drill=Range.open(range,rangeCode,prior);
+      config={...drill.config,sensitivity:config.sensitivity};
+    }
     if(index>=0){
       // The mission replaces the rule set, never the player's mouse setting.
       const speed=config.sensitivity,side=config.teams?.[0];
@@ -335,7 +360,7 @@ class Host {
       ...config,level,seed});
     // Let the establishing shot finish before spending any of the first turn.
     // The local host and every replay client go through this same entry point.
-    if(match.sim.turn.phase==='start')match.sim.turn.phaseT=3.6;
+    if(match.sim.turn.phase==='start')match.sim.turn.phaseT=drill ? .35 : 3.6;
     if(names)match.sim.teams?.forEach((t,i)=>{t.name=names[i];});
     // Only built-in teams receive translated names. Never infer that a custom
     // team is a default from its spelling (a player may choose "Rot").
@@ -344,10 +369,16 @@ class Host {
     this.lastChart=null;this.nextChart=0;
     this.scene?.closeTiles?.();
     this.scene=new Scene(match.sim,this.cache,quality);
+    this.range=drill?.state;
+    if(this.range)this.scene.view.director.intro=0;
     this.hotseat=hotseat===true&&index<0&&match.sim.teams.filter(t=>!t.cpu).length>1;
     this.passTo=null;this.seatSeen=match.sim.turn.team;this.lastPlayer=null;this.passSoon=false;
     this.match=match;this.mission=index;this.names=names;this.choice=0;this.column=null;this.px=this.py=.5;this.events=[];
     this.menuAll=false;this.menuTurn=null;this.lift=0;this.introTips={};
+    if(index===0&&seed===1198){
+      const {id,x,z,yaw,pitch}=match.sim.activeCat();
+      this.introTips.start={id,x,z,yaw,pitch};
+    }
     // Only -ClawFaceTest=voice asks for this one fixed clip. An empty string reports it as missing.
     this.probeClip=faceProbe===true&&!familyOnly?loadVoices('at')?.get('v0_0')?.data||'':null;
     this.cast=new Cast(voice,{mixVoices,onlyMyLanguage,tipsy,...(familyOnly===true?{familyOnly:true}:{})},level,seed,match.sim.cats,index);
@@ -356,13 +387,48 @@ class Host {
     this.tick=this.calmAt=this.hushUntil=0;this.lineEnd=-Infinity;this.stride=1;this.voiceCat=null;this.heard=false;
     this.cueAt=new Map();
     this.billNote=null;this.billTold=new Set();this.heardPier=false;this.news=null;this.jumpSeen=null;
-    this.killcam=new Killcam(this);
+    this.killcam=this.range?null:new Killcam(this);
+  }
+  // The mark belongs to one firing position, never a general prediction. Only the initial
+  // landing changes height. Aiming with Q alone is fine, moving or rotating is not.
+  openingPower(events) {
+    const tips=this.introTips,from=tips.start;
+    const {sim:s,ui,paused}=this.match,t=s.turn,c=s.activeCat();
+    // Count each of our throws once, even if a cluster opens or triggers more explosions.
+    // A hit (including delayed damage) clears the reminder for the next turn.
+    if(t.team===0&&events.length){
+      const hit=events.some(e=>(e.e==='dmg'||e.e==='drown')&&e.sourceId===t.catId&&s.catById(e.catId)?.team===1);
+      if(hit){
+        tips.misses=0;tips.miss=null;tips.resolved=t.round;
+      }else if(tips.resolved!==t.round&&events.some(e=>(e.e==='boom'||e.e==='splash')&&e.sourceId===t.catId&&CT.WEAPONS[e.weapon]?.kind==='power')){
+        tips.resolved=t.round;
+        tips.misses=(tips.misses||0)+1;
+        if(tips.misses>=2)tips.miss={at:s.time,text:AIM_AGAIN};
+        else if(from&&tips.fired)tips.miss={at:s.time,text:tips.fired<OPENING_POWER?'Zu kurz. Halte die linke Maustaste länger.':'Zu weit. Lass die linke Maustaste früher los.'};
+      }
+    }
+    if(!from)return 0;
+    if(t.round!==1||t.team!==0||t.catId!==from.id||!c){delete tips.start;return 0;}
+    if(!tips.fired){
+      if(t.gear||c.x!==from.x||c.z!==from.z||Math.abs(c.yaw-from.yaw)>1e-6||Math.abs(c.pitch-from.pitch)>1e-6){
+        delete tips.start;return 0;
+      }
+      const fired=events.find(e=>e.e==='fire'&&e.catId===c.id);
+      if(fired){
+        if(fired.weapon!=='yarnRocket'||!c.grounded){delete tips.start;return 0;}
+        tips.fired=fired.power;
+      }
+    }
+    if(tips.fired)return 0;
+    return t.phase==='aim'&&t.weapon==='yarnRocket'&&c.grounded&&!paused&&!ui.menu&&!ui.targetMode&&
+      (ui.cameraYaw==null||Math.abs(ui.cameraYaw-from.yaw)<1e-6)?OPENING_POWER:0;
   }
   // Coach once per skill. Local presentation only, never advances the game or its random streams.
-  coach() {
+  coach(power=0) {
     if(this.mission!==0)return '';
     const m=this.match,s=m.sim,T=s.turn,tips=this.introTips;
-    if(T.team!==0||T.phase==='over'||m.ui.menu||m.paused)return '';
+    if(T.team!==0||T.phase==='over'||m.ui.menu||m.ui.targetMode||m.paused)return '';
+    if(tips.miss&&s.time-tips.miss.at<2.8)return tips.miss.text;
     if(T.fail?.catId===T.catId && s.time-T.fail.at<2.8)return T.fail.text;
     if(T.phase==='retreat'){
       if(!tips.fled&&T.retreat>0){
@@ -373,10 +439,18 @@ class Host {
       }
       return '';
     }
-    if(T.phase!=='aim'||CT.WEAPONS[T.weapon]?.kind!=='power')return '';
-    if(T.charging){tips.charged=true;return 'Loslassen zum Feuern. Volle Kraft löst selbst aus.'}
+    if(T.phase!=='aim')return '';
+    if(T.weapon==='clawShotgun')return T.shots?'Noch ein Schuss. Erneut links klicken.':'Ein Linksklick pro Schuss. Du hast zwei Schüsse.';
+    if(triggerMode(T)!=='hold')return '';
+    if(T.charging){
+      tips.charged=true;
+      return power?'Bei der weißen Marke loslassen (56 %).':'Loslassen zum Feuern. Volle Kraft löst selbst aus.';
+    }
+    if(power)return 'Ziel passt. Linke Maustaste halten, bei 56 % loslassen.';
+    if(CT.WEAPONS[T.weapon]?.fuse)return 'Zünder mit 1–5 wählen. H ändert den Abprall.';
+    if(tips.misses>=2)return AIM_AGAIN;
     if(!tips.charged&&!m.ui.aimMode)return 'Q zum Zielen. Linke Maustaste für Kraft halten.';
-    if(!tips.wind && Math.hypot(...T.wind)>.05){
+    if(!tips.wind && CT.PROJ[T.weapon]?.wind && Math.hypot(...T.wind)>.05){
       tips.at??=s.time;
       if(s.time-tips.at<5)return 'Der Wind drückt die Rakete in Pfeilrichtung.';
       tips.wind=true;
@@ -393,8 +467,9 @@ class Host {
     if(m.ui.menu) {
       if(msg.wheel||msg.down&&MENU_MOVES.has(msg.key)){delete m.ui.menuPoint;this.lift=0;this.browse(msg);return;}
       if('dx' in msg||'dy' in msg){if(!m.paused)this.point(msg);return;}
-      const click=msg.key==='LeftMouseButton'&&!!m.ui.menuPoint&&!m.paused;
-      const tab=click&&this.lift>=MENU_LIFT.on;
+      // The highlight is the selection, even after wheel or arrows have hidden the pointer.
+      const click=msg.key==='LeftMouseButton'&&!m.paused;
+      const tab=click&&!!m.ui.menuPoint&&this.lift>=MENU_LIFT.on;
       if(msg.down&&!m.paused&&(tab||typed===MENU_FILTER)){
         // Noted like every held key, so a repeated press does not switch back.
         const held=tab?'MOUSE1':MENU_FILTER.toUpperCase();
@@ -472,15 +547,15 @@ class Host {
   point({dx,dy}) {
     const {match:m}=this,[x,y]=[dx,dy].map(v=>Number.isFinite(v)?v*m.sensitivity:0);
     if(!x&&!y)return;
-    const {rows,row,col}=this.settle(),used=rows.flatMap((ids,i)=>ids.length?[i]:[]),top=used[0],old=m.ui.menuPoint;
+    const {rows,row,col}=this.settle(),used=menuLines(rows),old=m.ui.menuPoint;
     // A crate can move the slots under a resting pointer. It then starts from the chosen weapon again.
     const kept=old&&Math.floor(old[0])===col&&Math.floor(old[1])===row,from=kept?old:[col+.5,row+.5];
-    const to=(this.lift?top-this.lift:from[1])+y/MENU_TRAVEL.y;
-    this.lift=CT.clamp(top-to,0,MENU_LIFT.most);
-    let py=CT.clamp(to,top,used[used.length-1]+1-MENU_EDGE);
-    // A group without a usable weapon is passed over in the direction of the hand.
-    if(!rows[Math.floor(py)].length)py=y>0?used.find(i=>i>py):used.filter(i=>i<py).pop()+1-MENU_EDGE;
-    const ids=rows[Math.floor(py)],px=CT.clamp(from[0]+x/MENU_TRAVEL.x,0,ids.length-MENU_EDGE);
+    // Travel in visible cells, then restore the fixed group number for the network.
+    const to=(this.lift?-this.lift:used.indexOf(row)+(from[1]-row))+y/MENU_TRAVEL.y;
+    this.lift=CT.clamp(-to,0,MENU_LIFT.most);
+    const position=CT.clamp(to,0,used.length-MENU_EDGE),line=Math.floor(position);
+    const py=used[line]+(position-line);
+    const ids=rows[used[line]],px=CT.clamp(from[0]+x/MENU_TRAVEL.x,0,ids.length-MENU_EDGE);
     m.ui.menuPoint=[px,py];
     this.choice=CT.WEAPON_ORDER.indexOf(ids[Math.floor(px)]);
     this.column=null;
@@ -578,7 +653,7 @@ class Host {
       weaponMinRound:CT.unlockRound(sim,id),weaponFuse:fuseOf(id,weapon),
       ...(why?{weaponWhy:why[1]}:{}),...(hurt?{weaponHurt:hurt}:{}),...(radius?{weaponRadius:radius}:{}),
       arsenalView:{all,toggle:own,point:!!at&&this.lift>=MENU_LIFT.on,
-        ...(all?{why:CT.WEAPON_ORDER.map(w=>lockReason(sim,w)?.[0]||'')}:{slots:CT.WEAPON_ORDER.map(slotOf)})},
+         ...(all?{why:CT.WEAPON_ORDER.map(w=>lockReason(sim,w)?.[0]||'')}:{slots:CT.WEAPON_ORDER.map(slotOf),lines:menuLines(rows)})},
       ...(fits?{menuPoint:at}:{})};
   }
   voiceKind(e) {return e.e==='turn'&&e.rivalry?'rivalry':e.e;}
@@ -925,10 +1000,8 @@ class Host {
   // Help for the shot in hand. press: what the trigger does (hold, tap or mark a target),
   // drift: the wind bends this shot, warn and cover: see muzzleWarning.
   aimHelp() {
-    const {sim}=this.match,{weapon,target}=sim.turn,info=CT.WEAPONS[weapon];
-    const mark=info.kind==='target'||!!info.needsTarget&&!target;
-    return {press:mark?'mark':info.kind==='power'?'hold':'tap',
-      ...(CT.PROJ[weapon]?.wind?{drift:true}:{}),...(mark?null:muzzleWarning(sim,weapon))};
+    const {sim}=this.match,{weapon}=sim.turn,press=triggerMode(sim.turn);
+    return {press,...(CT.PROJ[weapon]?.wind?{drift:true}:{}),...(press==='mark'?null:muzzleWarning(sim,weapon))};
   }
   fit(wish) {
     try{return require('./Fitting.cjs').answer(wish);}
@@ -981,7 +1054,7 @@ class Host {
     const alone=!played&&!this.remote&&!m.record;
     let passed=played?count:0;
     if(!played)for(let i=0;i<count;i++){
-      m.pace=alone?this.drama.pace():1;
+      m.pace=alone&&!this.range?this.drama.pace():1;
       passed+=m.pace;
       if(alone&&this.mission<0&&!m._isBot()&&this.drama.waits(m.sim,m.ui.followRetreat||m.down.size>0))m.queue.push({a:'endRetreat'});
       const fresh=m.step();
@@ -998,6 +1071,7 @@ class Host {
     }
     const voice=this.speak(events,count,request.speech,played?.passed)||this.dialogue(events,played?.passed??count);
     const fx=this.cues(events,played?.passed??count);
+    if(m.ui.menu&&!played)this.settle(); // inventory may have changed under an open shelf
     const frame=m.snapshot(),ui={...m.ui,myTurn:!m._isBot(),inMenu:m.ui.menu};
     ui.releaseLens=this.releaseLens||m.down.size>0;this.releaseLens=false;
     ui.noShake=request.noShake===true;ui.calmCamera=request.calmCamera===true;
@@ -1028,11 +1102,13 @@ class Host {
     }
     const flight=m.sim.activeCat();
     const jet=flight?.state==='jet'?{jetFuel:flight.fuel,jetMax:CT.JET_SECONDS}:null;
+    const trigger=turn.weapon==='jetpack'?(turn.jetReady?'thrust':flight?.grounded?'arm':'launch'):triggerMode(turn);
+    const powerMark=this.mission===0?this.openingPower(events):0;
     const bot=m._isBot() && turn.phase==='aim' ? {botAction:m.ai.get(turn.team)?.stage}:null;
     const packet={cats,teams,turn,active,time,wind,arsenal,paused,...jet,...bot,...(turn.phase==='over'&&m.recap.result?{roundReport:m.recap.result}:{}),...(manual&&this.passTo!==null?{passTo:this.passTo}:{}),
       tideRound:m.sim.cfg.mode==='training'?0:m.sim.level.id==='bath'?2:m.sim.cfg.suddenDeath+1,turnLimit:m.sim.cfg.turnTime,...this.chart(),choice:this.choice,menu:ui.menu,overview:ui.targetMode,
       ...(this.marksMap(ui)?{mapMark:true}:{}),...(this.triggersVac()?{vacuum:true}:{}),...this.onRope(),
-      bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),
+      bearing:scene.bearing(sceneData.camera,ui),reticle:this.aimState(ui,events,o=>scene.view.covered(o)),trigger,
       cursor:[CT.clamp(this.across(),0,1),this.py],level:m.sim.cfg.level,seed:m.sim.cfg.seed,...(['day','sunset','night'].includes(m.sim.cfg.sky)?{hour:m.sim.cfg.sky}:{}),
       blast:blast?[blast.x,blast.y,blast.z]:[],...sceneData,...(voice?{voice}:{}),...(this.voiceSoon&&!voice?{voiceSoon:true}:{}),
       ...(voice?{voiceCat:this.voiceCat,...(this.cast.opts.familyOnly?{filtered:true}:{}),voiceTipsy:this.voiceTipsy,voiceTone:this.voiceTone,voiceText:this.voiceText,voiceScore:this.voiceScore}:{}),
@@ -1043,7 +1119,9 @@ class Host {
       ...(request.init?{book:missionBook(),localRelease:require('./Release.cjs').readLocal()?.release??''}:{}),
       ...(fitting?{fitting}:{}),
       ...(request.init&&this.probeClip!==null?{probeClip:this.probeClip}:{}),
-      ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame,request.width/request.height||undefined),hint:this.coach()}}:{})};
+      ...(this.range?{range:Range.status(this.range,m.sim)}:{}),
+      ...(this.mission>=0?{chapter:{...missionState(this.mission,m.sim,frame,request.width/request.height||undefined),
+        hint:this.coach(powerMark),...(powerMark?{powerMark}:{})}}:{})};
     return this.killcam?.take(packet,events,played)??packet;
   }
 }
@@ -1112,7 +1190,10 @@ if(require.main===module){
   const quit=()=>{
     if(leaving)return;
     leaving=true;
-    setTimeout(()=>process.exit(0),800).unref();
+    // The local controller closes stdin but keeps the scene files available while clips finish writing.
+    const pending=bridge.killcam?.pendingSaves;
+    if(pending?.size)Promise.allSettled(pending).then(()=>process.exit(0));
+    setTimeout(()=>process.exit(pending?.size?1:0),pending?.size?15000:800).unref();
     bridge.scene?.closeTiles();
     online?.close();
     channel.close();
@@ -1128,6 +1209,8 @@ if(require.main===module){
       const next=req.uiEnglish===true;
       if(next!==english){english=next;refreshBook=true;}
       const frame=localView((online||bridge).frame(req),english,refreshBook,online?null:bridge.uiTeamLabels);
+      if(bridge.killcam?.play&&!bridge.killcam.play.saved)frame.killcamLive=true;
+      if(bridge.killcam?.pendingSaves.size)frame.killcamSaving=true;
       if(frame.book)refreshBook=false;
       send(frame);}
     catch(e){send({error:english?'Local game connection error.':online||line.includes('CLAW1.')||e instanceof SyntaxError
