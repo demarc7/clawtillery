@@ -8,9 +8,9 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 ## Schnellstart
 
-**Lokale Testfassung im Quellcode** · Auf der Startseite öffnet **G** den Schießstand, **J** den Wochenwurf und **H** die Hofmeisterschaft für zwei Teams an einem PC. **F5** wiederholt einen Übungsschuss mit gleichem Wind und Gelände. **Pos1** führt aus der Match-Einrichtung zurück zur Startseite. Der unten verlinkte öffentliche Download ist noch die vorige Version.
+Auf der Startseite öffnet **G** den Schießstand, **J** den Wochenwurf und **H** die Hofmeisterschaft für zwei Teams an einem PC. **F5** wiederholt einen Übungsschuss mit gleichem Wind und Gelände. **Pos1** führt aus der Match-Einrichtung zurück zur Startseite.
 
-[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20261231-111251/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
+[Windows-ZIP herunterladen](https://github.com/demarc7/clawtillery/releases/download/v0.1.0-20270101-161820/Clawtillery-Win64.zip), komplett entpacken und **ClawtilleryUE.exe** starten. Mit **O → L** wechselst du zwischen Deutsch und Englisch. Für Updates drückst du **F2 → U**.
 
 **Neu im Spiel** · Zweimal kurz die Leertaste drücken und die Katze macht einen Rückwärtssalto. Lokale Partien zeigen besondere Treffer noch einmal. Mit S speicherst du die Szene, mit Tab und R siehst du sie wieder.
 
@@ -36,7 +36,7 @@ Clawtillery ist ein rundenbasiertes 3D-Artilleriespiel für Windows. Zwei bis vi
 
 Die Downloadseite und das Spiel sind frei zugänglich. Für einen Beitrag auf GitHub brauchst du ein GitHub-Konto. Die Beiträge sind öffentlich. Entferne Raumcodes, E-Mail-Adressen und andere private Informationen auch aus Screenshots und Videos.
 
-**[Windows-Version v0.1.0-20261231-111251](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20261231-111251)** · Die portable Vorabversion für Windows enthält 21 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
+**[Windows-Version v0.1.0-20270101-161820](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20270101-161820)** · Die portable Vorabversion für Windows enthält 21 Karten und verwendet Unreal Engine 5.7.4. Online spielen zwei bis vier Menschen auf Einladung eines Hosts.
 
 Mit **F1 → F1** wählst du **Low, Mittel oder Ultra**. Die Auswahl gilt ab dem nächsten Start. „Mittel“ behält die Details der Spielwelt bei und entlastet die Grafikkarte. Eine gespeicherte Wahl von „Flüssig“ erscheint jetzt als „Low“.
 

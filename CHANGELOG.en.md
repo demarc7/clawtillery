@@ -6,13 +6,15 @@ Here you can find the changes in every published Windows version, newest first. 
 
 You can update the game via **F2 → Updates → Check for updates**. For an online match, everyone should have the same full version number. [Help with changing versions and transferring your profile](Tools/Versionen.en.md)
 
-## In progress · local Windows test
+## January 1, 2027
 
-- The home screen brings together the campaign, practice range, weekly shot, Courtyard Cup and online invitations.
-- Mission 1 starts with a visible opponent and a power marker. Mission 2 counts Yarn Rocket damage. Briefings distinguish solo runs and bosses.
-- Clicking after scrolling confirms your arsenal selection. Jet and weapon hints show the next action.
-- The camera looks for an open lane on tight maps. Calm mode keeps supply drops on the map. Compact nameplates free up space at the edges of the screen.
-- Spectators can zoom locally. The lobby explains seat reservations and reconnects. Disabling the killcam releases its buffer. The game waits briefly for clip saves on exit.
+### [v0.1.0-20270101-161820](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20270101-161820) · Camera, gas station and three new ways to play
+
+- **Camera and gas station.** Large changes of view during turn handoffs, supply drops and projectile flights now use a short crossfade. Aiming stays responsive. Cats no longer start too close to ramp edges at the gas station. The camera looks for an open lane on tight maps. In calm mode, track supply drops on the map.
+- **Practice range, weekly shot and Courtyard Cup.** Press **G** on the home screen for the practice range. Use **F5** to retry a shot with the same wind and terrain. Press **J** for the weekly challenge or **H** to play for the cup on one PC. The first team to win two matches takes the cup.
+- **Hiss Jet and zoom.** The jet now has 15 seconds of thrust, up from 9. Glide to save fuel. Use the mouse wheel to pull back as far as six times the standard camera distance. Spectators can adjust their view independently.
+- **Campaign and arsenal.** Mission 1 starts with a visible opponent and a power marker. Mission 2 counts Yarn Rocket damage. Clicking after scrolling confirms the highlighted weapon. Smaller nameplates leave more room at the screen edges.
+- **Online play and replays.** The lobby explains how long your seat stays reserved and how to rejoin. Disabling the killcam releases its buffer. The game waits briefly for clip saves on exit.
 
 ## December 31, 2026
 

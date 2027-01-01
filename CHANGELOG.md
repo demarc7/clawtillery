@@ -6,13 +6,15 @@ Hier findest du die Änderungen jeder veröffentlichten Windows-Version, die neu
 
 Aktualisieren kannst du das Spiel über **F2 → Updates → Nach Updates suchen**. Für eine gemeinsame Online-Partie sollten alle dieselbe vollständige Versionsnummer haben. [Hilfe zum Versionswechsel und zur Profilübernahme](Tools/Versionen.md)
 
-## In Arbeit · lokaler Windows-Test
+## 1. Januar 2027
 
-- Die Startseite bündelt Kampagne, Schießstand, Wochenwurf, Hofmeisterschaft und Online-Einladungen.
-- Mission 1 beginnt mit einem sichtbaren Gegner und einer Kraftmarke. Mission 2 zählt Schaden durch die Wollrakete. Die Briefings unterscheiden Sololäufe und Bosse.
-- Klick nach dem Scrollen übernimmt die Auswahl im Arsenal. Jet und Waffenhilfe zeigen die nächste Aktion.
-- Die Kamera sucht auf engen Karten eine freie Richtung. Bei ruhiger Kamera bleiben Kistenabwürfe auf der Karte sichtbar. Kleinere Namensschilder lassen am Bildrand mehr Platz.
-- Zuschauer können lokal zoomen. Die Lobby erklärt Reservierung und Rückkehr. Die ausgeschaltete Killcam gibt ihren Puffer frei. Beim Beenden wartet das Spiel begrenzt auf laufende Speichervorgänge.
+### [v0.1.0-20270101-161820](https://github.com/demarc7/clawtillery/releases/tag/v0.1.0-20270101-161820) · Kamera, Tankstelle und drei neue Spielvarianten
+
+- **Kamera und Tankstelle.** Große Blickwechsel beim Zugwechsel, Kistenabwurf und im Flug blenden kurz über. Beim Zielen bleibt die Steuerung direkt. An der Tankstelle fallen ungünstige Startplätze an Rampenkanten weg. Die Kamera sucht auf engen Karten eine freie Richtung. Bei ruhiger Kamera verfolgst du Kistenabwürfe auf der Karte.
+- **Schießstand, Wochenwurf und Hofmeisterschaft.** Auf der Startseite öffnet **G** den Schießstand. Mit **F5** kannst du denselben Schuss bei gleichem Wind und Gelände wiederholen. **J** startet die Wochenaufgabe. Mit **H** spielt ihr an einem PC um den Pokal. Wer zuerst zwei Partien gewinnt, holt ihn.
+- **Fauch-Jet und Zoom.** Der Jet hat jetzt 15 statt 9 Sekunden Schub. Beim Gleiten sparst du Treibstoff. Mit dem Mausrad kannst du bis zum sechsfachen Kameraabstand herauszoomen. Auch Zuschauer können ihre Ansicht unabhängig einstellen.
+- **Kampagne und Arsenal.** Mission 1 beginnt mit einem sichtbaren Gegner und einer Kraftmarke. Mission 2 zählt Schaden mit der Wollrakete. Ein Klick nach dem Scrollen übernimmt die Auswahl im Arsenal. Kleinere Namensschilder lassen am Bildrand mehr Platz.
+- **Online und Wiederholungen.** Die Lobby erklärt, wie lange ein Platz reserviert bleibt und wie du zurückkehrst. Eine ausgeschaltete Killcam gibt ihren Speicher frei. Beim Beenden wartet das Spiel kurz auf laufende Speichervorgänge.
 
 ## 31. Dezember 2026
 
