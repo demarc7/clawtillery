@@ -30,6 +30,7 @@ struct FClawFrameRow
     float Moved=0.f, Turned=0.f, Fov=0.f;
     int32 Messages=0, Payload=0, Items=0, Assets=0, Components=0, Phase=-1;
     FName CameraCue;
+    float PreviousView = 0.f;
     int32 GeoLoads=0, GeoTerrainVerts=0, GeoOtherVerts=0;
     float GeoRead=0.f, GeoConvert=0.f, GeoSubmit=0.f, GeoTerrain=0.f, GeoOther=0.f;
     float GeoInlineOther=0.f, GeoInlineTerrain=0.f, GeoFileOther=0.f, GeoFileTerrain=0.f, GeoMask=0.f, GeoTop=0.f;

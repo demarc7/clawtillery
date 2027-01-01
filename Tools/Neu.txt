@@ -13,6 +13,9 @@ dem Scrollen die markierte Waffe. Bei ruhiger Kamera bleibt die Ansicht
 beim Kistenabwurf auf deiner Katze. Schau auf die Karte, um die Kiste
 zu finden.
 
+Bei großen Blickwechseln blendet das Bild kurz über. An der Tankstelle
+startest du mit mehr Platz vor der Kamera und freier Schussbahn.
+
 Der Fauch-Jet hat jetzt 15 statt 9 Sekunden Schub. Beim Gleiten sparst du
 Sprit. Mit dem Mausrad kannst du die Kamera weiter zurückziehen.
 

@@ -883,5 +883,13 @@
   {
     "find": "      this.bill=null;\n      this._nextTurn();",
     "replace": "      this.bill=null;\n      this._nextTurn();\n      faceLane(this);"
+  },
+  {
+    "find": "      const pts = T.surfacePoints(24).filter((p) => p.ny > 0.8 &&",
+    "replace": "      let pts = T.surfacePoints(24).filter((p) => p.ny > 0.8 &&"
+  },
+  {
+    "find": "      const chosen = [], need = this.teams.length * cfg.catsPerTeam;",
+    "replace": "      // Keep the shuffle intact: this RNG also picks the opening team and wind.\n      // All placements, including duels and safer starts, use the same clear sites.\n      const clearStart=levelStart && CT.region[L.id]?.clearStart;\n      if(clearStart)pts=pts.filter(p=>clearStart(p,L.field));\n      const chosen = [], need = this.teams.length * cfg.catsPerTeam;"
   }
 ]

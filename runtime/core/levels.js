@@ -959,6 +959,10 @@ const country=(()=>{
   places.tankstelle={
     grow:{base:1.72,up:1.25,high:640,x:[[170,424,1.9],[1432,1540,1.9]],z:[[440,522,2.4],[1184,1430,2.1]]},
     name:'Tankstelle Feistritztal', theme:'backyard', blurb:'Oben das große Flugdach, unten der Tankkeller. Dazwischen Rüsthaus und Waschstraße.',
+    // Surface 4 includes the ramps and the fire hall's upper floor. Keep
+    // heads 16 units outside an overhang or two spawn cells inside it.
+    // Narrow ramps can't offer that shelter, the broad floor still can.
+    clearStart:(p,field)=>!field.column(p.x,p.z).some(o=>o.tone===4&&o.edge> -16&&o.edge<48&&o.top>p.y+45),
     colors:'c3bba8 566068 f3e9cc c64f2c 8f5b34 6f9a44 4d97dd ffdcab d8c3a0 3f8590 ffe6b9 b9d2ee cb9a66',
     haze:[2150,6900], sun:[.46,.6,.65],
     build(t){

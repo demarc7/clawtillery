@@ -1,4 +1,5 @@
 #include "ClawStage.h"
+#include "ClawDissolve.h"
 #include "Async/Async.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
@@ -1395,8 +1396,14 @@ void AClawStage::TrimParked()
         Evict(ParkedIds[0]);
 }
 
+float AClawStage::PreviousViewShare() const
+{
+    return CameraDissolve ? CameraDissolve->PreviousShare() : 0.f;
+}
+
 void AClawStage::ResetStage()
 {
+    if (CameraDissolve) CameraDissolve->ResetShot();
     ReleaseTerrainFiles();
     DropBill();
     for (auto& Pair : Parts) Raze(Pair.Value);
@@ -1900,6 +1907,8 @@ void AClawStage::Settle()
 // Starts a new stretch from the pose on screen to the scene that just arrived.
 void AClawStage::PlanGlide(const FJsonObject& Frame,const FJsonObject& Cam,const FVector& Eye,const FQuat& Look,float Lens,double Reach,float Aspect)
 {
+    if (!CameraDissolve) CameraDissolve = FSceneViewExtensions::NewExtension<FClawDissolve>(GetWorld());
+    CameraDissolve->SetShot(Frame);
     bool bOverview=false;
     double Focus=0.;
     Frame.TryGetBoolField(TEXT("overview"),bOverview);

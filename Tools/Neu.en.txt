@@ -12,6 +12,9 @@ with the Yarn Rocket. In the arsenal, a click now confirms the highlighted
 weapon immediately after scrolling. With the calm camera on, the view
 stays with your cat during supply drops. Check the map to find the crate.
 
+Large camera cuts now use a short crossfade. At the gas station, you
+start with more room for the camera and a clearer first shot.
+
 The Hiss Jet now gives you 15 seconds of thrust, up from 9. Glide to save
 fuel. Use the mouse wheel to pull the camera farther back.
 

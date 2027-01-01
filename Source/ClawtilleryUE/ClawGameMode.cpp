@@ -1631,6 +1631,7 @@ FClawFrameRow AClawController::CloseProbeRow(double Before)
         Row.Moved=float(FVector::Dist(NewView,ProbeView));
         Row.Turned=float(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(NewAim,ProbeAim),-1.,1.))));
         Row.Fov=PlayerCameraManager->GetFOVAngle();
+        Row.PreviousView=Stage ? Stage->PreviousViewShare() : 0.f;
         ProbeView=NewView;
         ProbeAim=NewAim;
     }
@@ -1701,19 +1702,19 @@ FString AClawController::FrameReport() const
 
 FString AClawController::WriteFrameCsv() const
 {
-    FString Csv=TEXT("frame,end_s,sim_s,frame_ms,controller_ms,head_ms,tail_ms,outside_ms,receive_ms,read_ms,parse_ms,show_ms,messages,payload_chars,items,assets,components,phase,busy,ipc_age_ms,cam_move_uu,cam_turn_deg,fov_deg,geo_loads,geo_terrain_verts,geo_other_verts,geo_read_ms,geo_convert_ms,geo_submit_ms,geo_terrain_ms,geo_other_ms,geo_inline_other_ms,geo_inline_terrain_ms,geo_file_other_ms,geo_file_terrain_ms,geo_mask_ms,geo_top_ms,geo_top_key,geo_top_bytes,geo_top_source,ipc_ms,state_age_ms,lost_ms,blast,say_ms,say_decode_ms,say_face_ms,focus,camera_cue\n");
+    FString Csv=TEXT("frame,end_s,sim_s,frame_ms,controller_ms,head_ms,tail_ms,outside_ms,receive_ms,read_ms,parse_ms,show_ms,messages,payload_chars,items,assets,components,phase,busy,ipc_age_ms,cam_move_uu,cam_turn_deg,fov_deg,geo_loads,geo_terrain_verts,geo_other_verts,geo_read_ms,geo_convert_ms,geo_submit_ms,geo_terrain_ms,geo_other_ms,geo_inline_other_ms,geo_inline_terrain_ms,geo_file_other_ms,geo_file_terrain_ms,geo_mask_ms,geo_top_ms,geo_top_key,geo_top_bytes,geo_top_source,ipc_ms,state_age_ms,lost_ms,blast,say_ms,say_decode_ms,say_face_ms,focus,camera_cue,previous_view\n");
     Csv.Reserve(ProbeRows.Num()*360+720);
     for (int32 I=0;I<ProbeRows.Num();++I)
     {
         const FClawFrameRow& Row=ProbeRows[I];
-        Csv+=FString::Printf(TEXT("%d,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%.3f,%.2f,%.3f,%.2f,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.3f,%d,%.3f,%.3f,%.3f,%d,%s\n"),
+        Csv+=FString::Printf(TEXT("%d,%.4f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%d,%d,%d,%.3f,%.2f,%.3f,%.2f,%d,%d,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%u,%d,%d,%.3f,%.3f,%.3f,%d,%.3f,%.3f,%.3f,%d,%s,%.4f\n"),
             I,Row.At,Row.Sim,Row.Span,Row.Head+Row.Tail,Row.Head,Row.Tail,Row.Outside,Row.Receive,Row.Read,Row.Parse,Row.Show,
             Row.Messages,Row.Payload,Row.Items,Row.Assets,Row.Components,Row.Phase,int32(Row.bBusy),
             Row.Ipc,Row.Moved,Row.Turned,Row.Fov,
             Row.GeoLoads,Row.GeoTerrainVerts,Row.GeoOtherVerts,Row.GeoRead,Row.GeoConvert,Row.GeoSubmit,Row.GeoTerrain,Row.GeoOther,
             Row.GeoInlineOther,Row.GeoInlineTerrain,Row.GeoFileOther,Row.GeoFileTerrain,Row.GeoMask,
             Row.GeoTop,Row.GeoTopKey,Row.GeoTopBytes,Row.GeoTopSource,
-            Row.Answer,Row.Age,Row.Lost,Row.Blasts,Row.Say,Row.SayDecode,Row.SayFace,int32(Row.bFocus),*Row.CameraCue.ToString());
+            Row.Answer,Row.Age,Row.Lost,Row.Blasts,Row.Say,Row.SayDecode,Row.SayFace,int32(Row.bFocus),*Row.CameraCue.ToString(),Row.PreviousView);
     }
     if (!FFileHelper::SaveStringToFile(Csv,*ProbeCsvPath())) return TEXT("Frame data: not saved\n");
     return FString::Printf(TEXT("Frame data: %d rows in ClawProbeFrames.csv, %d dropped\n"),ProbeRows.Num(),ProbeRowsLost);

@@ -1152,11 +1152,15 @@
       // On the abbey the buttresses and broken piers are vantage points
       // to climb. Start on open ground with room to leave the parapet.
       const levelStart=(L.id==='abbey'||Object.hasOwn(CT.region,L.id))&&!cfg.layout;
-      const pts = T.surfacePoints(24).filter((p) => p.ny > 0.8 &&
+      let pts = T.surfacePoints(24).filter((p) => p.ny > 0.8 &&
         (!levelStart || (p.y>148 && p.y<235 && p.ny>.94 &&
           [[33,0],[-33,0],[0,33],[0,-33]].every(([dx,dz])=>
             T.solid(p.x+dx,p.y-17,p.z+dz) && !T.solid(p.x+dx,p.y+22,p.z+dz)))) && (!L.props || [[16,0],[-16,0],[0,16],[0,-16]].every(([dx,dz])=>T.solid(p.x+dx,p.y-12,p.z+dz))) && !L.props?.some(o=>Math.hypot(o.x-p.x,o.z-p.z)<o.r+15 && p.y>o.y-12 && p.y<o.y+o.h) && !CT.Levels.contact(this,p.x,p.y+spawnHeight,p.z,CAT_HIT+2) && p.y > L.waterLevel + 30 && !T.sphereHit(p.x, p.y + spawnHeight, p.z, CAT_HIT) && !T.solid(p.x, p.y + 45, p.z));
       for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [pts[i], pts[j]] = [pts[j], pts[i]]; }
+      // Keep the shuffle intact: this RNG also picks the opening team and wind.
+      // All placements, including duels and safer starts, use the same clear sites.
+      const clearStart=levelStart && CT.region[L.id]?.clearStart;
+      if(clearStart)pts=pts.filter(p=>clearStart(p,L.field));
       const chosen = [], need = this.teams.length * cfg.catsPerTeam;
       for (let minD = 220; chosen.length < need && minD >= 20; minD -= 40) {
         for (const p of pts) { if (chosen.length >= need) break; if (chosen.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > minD)) chosen.push(p); }

@@ -228,6 +228,7 @@ public:
     bool Setup();
     bool Show(const TSharedPtr<FJsonObject>& Frame, const FString& Cache, float Aspect);
     void ResetStage();
+    float PreviousViewShare() const;
     void ReleaseTerrainFiles();
     void PrepareTiles(const FJsonObject& Frame,const FString& Cache);
     bool TilesReady(bool bFirst);
@@ -349,6 +350,7 @@ private:
     bool bLeap = false;
     // Ids of the parts that are under way. Resting parts and terrain are never touched.
     TArray<uint32> Movers;
+    TSharedPtr<class FClawDissolve, ESPMode::ThreadSafe> CameraDissolve;
     void PlanGlide(const FJsonObject& Frame, const FJsonObject& Cam, const FVector& Eye, const FQuat& Look, float Lens, double Reach, float Aspect);
     void Steer(uint32 Id, FClawSlot& Slot, const FTransform& Goal);
     void PlaceGlide();
